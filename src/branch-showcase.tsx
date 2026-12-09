@@ -1,3 +1,4 @@
+import { text } from "./cms";
 import { telegram } from "./contact";
 import { useDialogMotion } from "./dialog-motion";
 import { useEffect, useRef, useState } from "react";
@@ -56,12 +57,15 @@ function GalleryDialog({
     >
       <div className="branch-gallery-header">
         <div>
-          <p>ТехЦентр Адмирал</p>
+          <p>{text("branch-showcase.c1fcf0cd02", "ТехЦентр Адмирал")}</p>
           <h2 id="branch-gallery-title">
             {branch} · {photos[photo].name}
           </h2>
         </div>
-        <button aria-label="Закрыть фотографии" onClick={() => dismiss()}>
+        <button
+          aria-label={text("branch-showcase.3f5f3806e4", "Закрыть фотографии")}
+          onClick={() => dismiss()}
+        >
           <X />
         </button>
       </div>
@@ -70,13 +74,19 @@ function GalleryDialog({
         alt={photos[photo].alt}
       />
       <div className="branch-gallery-footer">
-        <button aria-label="Предыдущее фото" onClick={() => next(-1)}>
+        <button
+          aria-label={text("branch-showcase.fccb6362a9", "Предыдущее фото")}
+          onClick={() => next(-1)}
+        >
           <ChevronLeft />
         </button>
         <span>
           {photo + 1} / {photos.length}
         </span>
-        <button aria-label="Следующее фото" onClick={() => next(1)}>
+        <button
+          aria-label={text("branch-showcase.cb889e05f9", "Следующее фото")}
+          onClick={() => next(1)}
+        >
           <ChevronRight />
         </button>
       </div>
@@ -139,7 +149,9 @@ function BranchCard({ branch }: { branch: (typeof branches)[number] }) {
           <ChevronLeft size={18} />
         </button>
         <span aria-live="polite">
-          {photos[photo].name} · {categoryIndex + 1} из {categoryPhotos.length}
+          {photos[photo].name} · {categoryIndex + 1}{" "}
+          {text("branch-showcase.3da8c7b2f0", " из ")}
+          {categoryPhotos.length}
         </span>
         <button
           onClick={() => nextInCategory(1)}
@@ -161,7 +173,7 @@ function BranchCard({ branch }: { branch: (typeof branches)[number] }) {
             target="_blank"
             rel="noreferrer"
           >
-            Построить маршрут
+            {text("branch-showcase.c9eda60a62", "Построить маршрут")}
           </a>
           <a
             className="text-link"
@@ -189,16 +201,20 @@ export function BranchShowcase() {
     <section className="branch-showcase container section" id="our-centres">
       <div className="branch-showcase-heading">
         <div>
-          <p className="eyebrow">Выберите удобный адрес</p>
+          <p className="eyebrow">
+            {text("branch-showcase.29c28643a7", "Выберите удобный адрес")}
+          </p>
           <h2>
-            ДВА АДРЕСА.
+            {text("branch-showcase.2b5359e179", "ДВА АДРЕСА.")}
             <br />
-            ОДИН АДМИРАЛ.
+            {text("branch-showcase.c37fd55823", "ОДИН АДМИРАЛ.")}
           </h2>
         </div>
         <p>
-          Обслуживание Mercedes-Benz на Киевской и новый техцентр на Гостиничном
-          проезде. Выберите точку, посмотрите фотографии и проложите маршрут.
+          {text(
+            "branch-showcase.75708f8c8b",
+            "Обслуживание Mercedes-Benz на Киевской и новый техцентр на Гостиничном проезде. Выберите точку, посмотрите фотографии и проложите маршрут.",
+          )}
         </p>
       </div>
       <div className="branch-showcase-grid">

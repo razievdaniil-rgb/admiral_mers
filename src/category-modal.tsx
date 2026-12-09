@@ -1,3 +1,4 @@
+import { text } from "./cms";
 import { useDialogMotion } from "./dialog-motion";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
@@ -43,7 +44,7 @@ export function CategoryModal({
     >
       <button
         className="icon-button modal-close"
-        aria-label="Закрыть список работ"
+        aria-label={text("category-modal.a5a3f1ccc4", "Закрыть список работ")}
         onClick={() => dismiss()}
       >
         <X size={20} />
@@ -80,12 +81,14 @@ export function CategoryModal({
           ))}
       </div>
       <p className="category-price-note">
-        Цены за работу, без запчастей. Итоговую стоимость согласуем до начала
-        ремонта.
+        {text(
+          "category-modal.fea0c15bfd",
+          "Цены за работу, без запчастей. Итоговую стоимость согласуем до начала ремонта.",
+        )}
       </p>
       <div className="category-actions">
         <a className="text-link" href={url} onClick={onClose}>
-          Подробнее об услуге
+          {text("category-modal.120e90dfb2", "Подробнее об услуге")}
         </a>
         <a
           className="button"
@@ -93,7 +96,7 @@ export function CategoryModal({
           target="_blank"
           rel="noopener noreferrer"
         >
-          Написать в Telegram
+          {text("category-modal.4d51741118", "Написать в Telegram")}
         </a>
       </div>
     </dialog>

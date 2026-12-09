@@ -1,30 +1,46 @@
+import { text, imageAlt } from "./cms";
 import { useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, ArrowUpRight } from "lucide-react";
 import { assetUrl, media } from "./assets";
 
 const chapters = [
   {
-    label: "С 1999 года",
-    title: "Здесь начался наш путь",
-    text: "Адмирала Макарова, 26. Здесь мы работали 25 лет — с командой, увлечённой Mercedes-Benz.",
+    label: text("about-film.b4bbe448fd", "С 1999 года"),
+    title: text("about-film.9b87151232", "Здесь начался наш путь"),
+    text: text(
+      "about-film.a30f4ef421",
+      "Адмирала Макарова, 26. Здесь мы работали 25 лет — с командой, увлечённой Mercedes-Benz.",
+    ),
     image: media.history,
-    alt: "Прежний техцентр Адмирал на Адмирала Макарова",
+    alt: text(
+      "about-film.37b7351017",
+      "Прежний техцентр Адмирал на Адмирала Макарова",
+    ),
     duration: 8500,
   },
   {
-    label: "Киевская, 14",
-    title: "Опыт в каждой детали",
-    text: "Сегодня наш основной техцентр находится на Киевской. Та же специализация — только Mercedes-Benz.",
+    label: text("about-film.3a8f6d79cd", "Киевская, 14"),
+    title: text("about-film.0604cd3138", "Опыт в каждой детали"),
+    text: text(
+      "about-film.5ef6514ed3",
+      "Сегодня наш основной техцентр находится на Киевской. Та же специализация — только Mercedes-Benz.",
+    ),
     image: media.workshop,
-    alt: "Ремонтная зона техцентра на Киевской",
+    alt: text("about-film.172e1676ed", "Ремонтная зона техцентра на Киевской"),
     duration: 8500,
   },
   {
-    label: "Два адреса",
-    title: "Продолжаем движение",
-    text: "Вторая точка — Гостиничный проезд, 10А, строение 1.",
+    label: text("about-film.64d095f2fe", "Два адреса"),
+    title: text("about-film.54006483f0", "Продолжаем движение"),
+    text: text(
+      "about-film.d72a11d264",
+      "Вторая точка — Гостиничный проезд, 10А, строение 1.",
+    ),
     image: media.hotelWorkshop,
-    alt: "Ремонтная зона техцентра на Гостиничном проезде",
+    alt: text(
+      "about-film.533eb9a890",
+      "Ремонтная зона техцентра на Гостиничном проезде",
+    ),
     duration: 8500,
   },
 ];
@@ -115,7 +131,10 @@ export function AboutFilm() {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setReading(false);
       }}
-      aria-label="История техцентра в фотографиях"
+      aria-label={text(
+        "about-film.58421036b7",
+        "История техцентра в фотографиях",
+      )}
     >
       <div className="about-film-screen">
         {chapters.map((chapter, i) => (
@@ -127,7 +146,7 @@ export function AboutFilm() {
           >
             <img
               src={assetUrl(chapter.image)}
-              alt={chapter.alt}
+              alt={imageAlt(chapter.image, chapter.alt)}
               loading="lazy"
             />
             <div className="about-film-shade" />
@@ -140,14 +159,22 @@ export function AboutFilm() {
               <div className="about-film-addresses">
                 <div>
                   <i />
-                  <strong>Киевская, 14</strong>
-                  <span>Основной техцентр</span>
+                  <strong>
+                    {text("about-film.35a08ecb0a", "Киевская, 14")}
+                  </strong>
+                  <span>
+                    {text("about-film.44864c96fa", "Основной техцентр")}
+                  </span>
                 </div>
                 <span className="about-film-route" />
                 <div>
                   <i />
-                  <strong>Гостиничный проезд</strong>
-                  <span>Второй техцентр</span>
+                  <strong>
+                    {text("about-film.83a78b3a43", "Гостиничный проезд")}
+                  </strong>
+                  <span>
+                    {text("about-film.62ef88b54c", "Второй техцентр")}
+                  </span>
                 </div>
               </div>
             )}
@@ -156,7 +183,10 @@ export function AboutFilm() {
         <a
           className="about-film-link"
           href="#/about"
-          aria-label="Подробнее об истории Адмирала"
+          aria-label={text(
+            "about-film.80dd61da7c",
+            "Подробнее об истории Адмирала",
+          )}
         >
           <ArrowUpRight size={20} />
         </a>
@@ -165,7 +195,7 @@ export function AboutFilm() {
         <div
           className="about-film-chapters"
           role="group"
-          aria-label="Этапы истории"
+          aria-label={text("about-film.b746356b9c", "Этапы истории")}
         >
           {chapters.map((chapter, i) => (
             <button
@@ -190,7 +220,11 @@ export function AboutFilm() {
         {!reduced && (
           <button
             className="about-film-play"
-            aria-label={playing ? "Остановить историю" : "Продолжить историю"}
+            aria-label={
+              playing
+                ? text("about-film.77acc467d7", "Остановить историю")
+                : text("about-film.277fb86052", "Продолжить историю")
+            }
             onClick={() => setPlaying(!playing)}
           >
             {playing ? <Pause size={17} /> : <Play size={17} />}

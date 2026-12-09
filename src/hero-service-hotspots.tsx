@@ -1,11 +1,15 @@
+import { text } from "./cms";
 import { Plus } from "lucide-react";
 
 // Positions follow the white SUV's registered 1335 × 701 exterior/cutaway pair.
 const parts = [
   {
     id: "transmission",
-    title: "КПП, раздатка и редукторы",
-    label: "Трансмиссия",
+    title: text(
+      "hero-service-hotspots.4a8596a779",
+      "КПП, раздатка и редукторы",
+    ),
+    label: text("hero-service-hotspots.d48ff4b2f6", "Трансмиссия"),
     left: 42,
     top: 63,
     width: 16,
@@ -13,8 +17,8 @@ const parts = [
   },
   {
     id: "engine",
-    title: "Ремонт двигателя",
-    label: "Двигатель",
+    title: text("hero-service-hotspots.1038e0b72d", "Ремонт двигателя"),
+    label: text("hero-service-hotspots.355d8c0ee4", "Двигатель"),
     left: 58,
     top: 29,
     width: 28,
@@ -22,8 +26,11 @@ const parts = [
   },
   {
     id: "suspension",
-    title: "Ходовая и тормоза",
-    label: "Переднее колесо и подвеска",
+    title: text("hero-service-hotspots.1e5ee5e58c", "Ходовая и тормоза"),
+    label: text(
+      "hero-service-hotspots.0604cd3138",
+      "Переднее колесо и подвеска",
+    ),
     left: 27,
     top: 59,
     width: 20,
@@ -31,8 +38,8 @@ const parts = [
   },
   {
     id: "body",
-    title: "Кузовной ремонт",
-    label: "Кузов",
+    title: text("hero-service-hotspots.1b3c33580f", "Кузовной ремонт"),
+    label: text("hero-service-hotspots.92a6a32f99", "Кузов"),
     left: 12,
     top: 38,
     width: 19,
@@ -40,8 +47,8 @@ const parts = [
   },
   {
     id: "electrics",
-    title: "Электрика",
-    label: "Электрика",
+    title: text("hero-service-hotspots.9b6c13f0d1", "Электрика"),
+    label: text("hero-service-hotspots.87c7965a1c", "Электрика"),
     left: 32,
     top: 9,
     width: 30,
@@ -54,7 +61,10 @@ export function HeroServiceHotspots() {
     <div
       className="hero-service-hotspots"
       role="group"
-      aria-label="Услуги по узлам автомобиля"
+      aria-label={text(
+        "hero-service-hotspots.b281bc2c61",
+        "Услуги по узлам автомобиля",
+      )}
     >
       {parts.map((part) => (
         <a
@@ -74,7 +84,9 @@ export function HeroServiceHotspots() {
           </span>
           <span className="hero-part-label">
             <strong>{part.title}</strong>
-            <span>Подробнее об услуге</span>
+            <span>
+              {text("hero-service-hotspots.681d124002", "Подробнее об услуге")}
+            </span>
           </span>
         </a>
       ))}

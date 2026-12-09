@@ -1,3 +1,4 @@
+import { text } from "./cms";
 import { consultationLink } from "./contact";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -99,10 +100,10 @@ export function SmoothCatalog({
             className="catalog-model-picker"
             htmlFor={pickerId + "-showcase"}
           >
-            <span>Выбрать модель</span>
+            <span>{text("smooth-catalog.a102c4a3c1", "Выбрать модель")}</span>
             <select
               id={pickerId + "-showcase"}
-              aria-label="Выбрать модель"
+              aria-label={text("smooth-catalog.0d3fa6dd8f", "Выбрать модель")}
               value={index}
               onChange={(e) => void select(Number(e.target.value))}
             >
@@ -118,7 +119,10 @@ export function SmoothCatalog({
           className="catalog-stage"
           role="group"
           tabIndex={0}
-          aria-label="Витрина Mercedes-Benz. Стрелки влево и вправо переключают автомобили."
+          aria-label={text(
+            "smooth-catalog.9c67d3b75b",
+            "Витрина Mercedes-Benz. Стрелки влево и вправо переключают автомобили.",
+          )}
           aria-busy={busy}
           style={{ "--slide-direction": direction } as React.CSSProperties}
           onKeyDown={(e) => {
@@ -173,14 +177,20 @@ export function SmoothCatalog({
           />
           <button
             className="catalog-arrow catalog-arrow-prev"
-            aria-label="Предыдущий автомобиль"
+            aria-label={text(
+              "smooth-catalog.8ae4ab086c",
+              "Предыдущий автомобиль",
+            )}
             onClick={() => void select(desired.current - 1)}
           >
             <ChevronLeft size={24} />
           </button>
           <button
             className="catalog-arrow catalog-arrow-next"
-            aria-label="Следующий автомобиль"
+            aria-label={text(
+              "smooth-catalog.4d872d8aa2",
+              "Следующий автомобиль",
+            )}
             onClick={() => void select(desired.current + 1)}
           >
             <ChevronRight size={24} />
@@ -193,17 +203,20 @@ export function SmoothCatalog({
           <div
             className="garage-work-options"
             role="group"
-            aria-label="Направления работ"
+            aria-label={text("smooth-catalog.584fe3ebcd", "Направления работ")}
           >
             {[
-              ["maintenance", "ТО"],
-              ["diagnostics", "Диагностика"],
-              ["engine", "Двигатель"],
-              ["transmission", "КПП и привод"],
-              ["suspension", "Ходовая"],
-              ["electrics", "Электрика"],
-              ["body", "Кузов"],
-              ["climate", "Климат-контроль"],
+              ["maintenance", text("smooth-catalog.7156de10b0", "ТО")],
+              ["diagnostics", text("smooth-catalog.f5d2825fff", "Диагностика")],
+              ["engine", text("smooth-catalog.db3e138c0d", "Двигатель")],
+              [
+                "transmission",
+                text("smooth-catalog.3437133c7c", "КПП и привод"),
+              ],
+              ["suspension", text("smooth-catalog.d81351809a", "Ходовая")],
+              ["electrics", text("smooth-catalog.07e3e42e2e", "Электрика")],
+              ["body", text("smooth-catalog.443935a019", "Кузов")],
+              ["climate", text("smooth-catalog.88c821898c", "Климат-контроль")],
             ].map(([id, title]) => (
               <button
                 key={id}
@@ -224,15 +237,18 @@ export function SmoothCatalog({
                 className="text-link"
                 href={`#/services/${selectedService.id}?model=${encodeURIComponent(label)}`}
               >
-                Смотреть работы
+                {text("smooth-catalog.b858460b54", "Смотреть работы")}
               </a>
             </div>
           )}
           <div className="garage-actions">
             <p>
               {selectedService
-                ? "Выбранный автомобиль"
-                : "Выберите направление работ выше"}
+                ? text("smooth-catalog.6a25547cf3", "Выбранный автомобиль")
+                : text(
+                    "smooth-catalog.6c210f0cac",
+                    "Выберите направление работ выше",
+                  )}
               <span>{label}</span>
             </p>
             <a
@@ -241,21 +257,27 @@ export function SmoothCatalog({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Обсудить в WhatsApp
+              {text("smooth-catalog.d598b1b817", "Обсудить в WhatsApp")}
             </a>
           </div>
         </div>
         <details className="all-models-picker">
           <summary>
-            У меня другая модель
+            {text("smooth-catalog.6a6839f92b", "У меня другая модель")}
             <span>
-              Выбрать класс и кузов <ChevronRight size={16} />
+              {text("smooth-catalog.5e6a68690a", "Выбрать класс и кузов ")}
+              <ChevronRight size={16} />
             </span>
           </summary>
-          <p>Обслуживаем весь модельный ряд. Укажите автомобиль для записи.</p>
+          <p>
+            {text(
+              "smooth-catalog.d20da8dc1e",
+              "Обслуживаем весь модельный ряд. Укажите автомобиль для записи.",
+            )}
+          </p>
           <div>
             <label htmlFor={`${pickerId}-model`}>
-              Ваш Mercedes
+              {text("smooth-catalog.ae600b4ed0", "Ваш Mercedes")}
               <select
                 id={`${pickerId}-model`}
                 value={otherId}
@@ -273,7 +295,7 @@ export function SmoothCatalog({
               </select>
             </label>
             <label htmlFor={`${pickerId}-generation`}>
-              Поколение / кузов
+              {text("smooth-catalog.72c61fcbb0", "Поколение / кузов")}
               <select
                 id={`${pickerId}-generation`}
                 value={otherGeneration}
@@ -293,7 +315,8 @@ export function SmoothCatalog({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Обсудить: {other.name}
+              {text("smooth-catalog.39346d4953", "Обсудить: ")}
+              {other.name}
             </a>
           </div>
         </details>
@@ -303,9 +326,12 @@ export function SmoothCatalog({
         id="catalog-services"
       >
         <div className="section-heading">
-          <h2>Все направления работ</h2>
+          <h2>{text("smooth-catalog.9877e1af96", "Все направления работ")}</h2>
           <p>
-            Выберите направление. Точный перечень работ согласуем после осмотра.
+            {text(
+              "smooth-catalog.ff614a1caf",
+              "Выберите направление. Точный перечень работ согласуем после осмотра.",
+            )}
           </p>
         </div>
         {renderServices(label)}

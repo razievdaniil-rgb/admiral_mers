@@ -1,18 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, access } from "node:fs/promises";
-import ts from "typescript";
-const moduleUrl = (source) =>
-  `data:text/javascript;base64,${Buffer.from(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText).toString("base64")}`;
-const contentUrl = moduleUrl(await readFile("src/service-content.ts", "utf8"));
-const source = (await readFile("src/data.ts", "utf8")).replace(
-  '"./service-content"',
-  JSON.stringify(contentUrl),
-);
-const { services, allServices } = await import(moduleUrl(source));
-const { media } = await import(
-  moduleUrl(await readFile("src/assets.ts", "utf8"))
-);
+import { access } from "node:fs/promises";
+import { loadModule } from "./load-module.mjs";
+const { services, allServices } = await loadModule("src/data.ts");
+const { media } = await loadModule("src/assets.ts");
 
 test("body repair and climate control are independent directions with distinct content", () => {
   const body = allServices.find((s) => s.id === "body");

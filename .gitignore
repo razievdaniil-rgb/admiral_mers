@@ -6,3 +6,8 @@ playwright-report/
 *.local
 *.local.json
 *.tsbuildinfo
+.work/
+release/
+server/config.local.php
+server/storage/
+public/uploads/

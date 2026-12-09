@@ -5,17 +5,13 @@ import { resolve } from "node:path";
 const root = resolve("dist");
 test("production entry and bundled fonts resolve at the custom domain root", async () => {
   const html = await readFile(resolve(root, "index.html"), "utf8");
-  const refs = [
-    ...html.matchAll(/(?:src|href)="(\/assets\/[^"?#]+)"/g),
-  ].map((m) => m[1]);
-  assert.ok(refs.length >= 2, "JS and CSS entries must be present");
-  for (const ref of refs)
-    await access(resolve(root, ref.replace(/^\//, "")));
-  const cssRef = refs.find((r) => r.endsWith(".css"));
-  const css = await readFile(
-    resolve(root, cssRef.replace(/^\//, "")),
-    "utf8",
+  const refs = [...html.matchAll(/(?:src|href)="(\/assets\/[^"?#]+)"/g)].map(
+    (m) => m[1],
   );
+  assert.ok(refs.length >= 2, "JS and CSS entries must be present");
+  for (const ref of refs) await access(resolve(root, ref.replace(/^\//, "")));
+  const cssRef = refs.find((r) => r.endsWith(".css"));
+  const css = await readFile(resolve(root, cssRef.replace(/^\//, "")), "utf8");
   const fonts = [...css.matchAll(/url\(([^)]+\.woff2)\)/g)].map((m) =>
     m[1].replaceAll('"', ""),
   );
@@ -29,13 +25,8 @@ test("production entry and bundled fonts resolve at the custom domain root", asy
 });
 test("production bundle uses local Figma exports without temporary asset URLs or lead endpoints", async () => {
   const html = await readFile(resolve(root, "index.html"), "utf8");
-  const jsRef = [
-    ...html.matchAll(/src="(\/assets\/[^"?#]+\.js)"/g),
-  ][0][1];
-  const js = await readFile(
-    resolve(root, jsRef.replace(/^\//, "")),
-    "utf8",
-  );
+  const jsRef = [...html.matchAll(/src="(\/assets\/[^"?#]+\.js)"/g)][0][1];
+  const js = await readFile(resolve(root, jsRef.replace(/^\//, "")), "utf8");
   assert.ok(
     !js.includes("figma.com/api/mcp/asset"),
     "Temporary Figma URLs must never ship",

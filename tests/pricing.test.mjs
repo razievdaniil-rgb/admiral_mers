@@ -1,17 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import ts from "typescript";
-const source = await readFile("src/pricing.ts", "utf8");
-const code = ts.transpileModule(source, {
-  compilerOptions: {
-    module: ts.ModuleKind.ESNext,
-    target: ts.ScriptTarget.ES2022,
-  },
-}).outputText;
-const { prices, searchPrices } = await import(
-  `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
-);
+import { loadModule } from "./load-module.mjs";
+const { prices, searchPrices } = await loadModule("src/pricing.ts");
 test("brake fluid is searchable without choosing a car or knowing its category", () => {
   for (const query of [
     "тормозная жидкость",

@@ -45,5 +45,10 @@ export const media = {
     "gle-W166 (ML / GLE)": "media/219-imgRectangle18.webp",
   } as Record<string, string>,
 };
-export const assetUrl = (path: string) =>
-  path ? `${import.meta.env.BASE_URL}${path.replace(/^\//, "")}` : "";
+import { imagePath } from "./cms";
+export const assetUrl = (path: string) => {
+  const resolved = imagePath(path);
+  return resolved
+    ? `${import.meta.env.BASE_URL}${resolved.replace(/^\//, "")}`
+    : "";
+};
