@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text } from "./cms";
 import { Plus } from "lucide-react";
 
@@ -69,7 +70,7 @@ export function HeroServiceHotspots() {
       {parts.map((part) => (
         <a
           key={part.id}
-          href={`#/services/${part.id}`}
+          href={canonicalPath(`/services/${part.id}`)}
           className={`hero-part hero-part-${part.id}`}
           aria-label={`${part.label}: ${part.title}`}
           style={{

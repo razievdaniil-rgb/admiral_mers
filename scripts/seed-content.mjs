@@ -1,28 +1,18 @@
 import ts from "typescript";
 import { build } from "esbuild";
 import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
-const groups = {
-  main: "Общие элементы и страницы",
-  "figma-sections": "Главная и история",
-  data: "Контакты и услуги",
-  "service-content": "Подробные страницы услуг",
-  team: "Команда",
-  "about-film": "История",
-  "price-list": "Прайс",
-  "maintenance-calculator": "Калькулятор",
-  contact: "Связь",
-  "service-unit-details": "Узлы автомобиля",
-  "branch-showcase": "Филиалы",
-  "category-modal": "Выбор услуг",
-  "smooth-catalog": "Каталог автомобилей",
-};
+import { describeText } from "./content-fields.mjs";
 const manifest = {
   texts: {
     "site.description": {
       value:
         "ТехЦентр Адмирал — ремонт и обслуживание только Mercedes-Benz с 1999 года. Два адреса в Москве: Киевская, 14 и Гостиничный проезд, 10А, стр. 1.",
       label: "Описание сайта для поисковых систем",
-      group: "Общие элементы и страницы",
+      group: "Настройки / Поисковые системы",
+      page: "Настройки",
+      block: "Поисковые системы",
+      help: "SEO-описание: используется поисковыми системами и не выводится видимым текстом на странице.",
+      editable: true,
     },
   },
   images: {},
@@ -70,8 +60,7 @@ for (const name of await readdir("src")) {
         value = value.replaceAll(amount, `{{price:${key}}}`);
       manifest.texts[id] = {
         value,
-        label: value.slice(0, 100),
-        group: groups[name.replace(/\.tsx?$/, "")] || "Интерфейс сайта",
+        ...describeText(name, node, value, id),
       };
     }
     if (ts.isStringLiteral(node) && imageLabels[node.text])

@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text } from "./cms";
 import { consultationLink } from "./contact";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -235,7 +236,7 @@ export function SmoothCatalog({
               </div>
               <a
                 className="text-link"
-                href={`#/services/${selectedService.id}?model=${encodeURIComponent(label)}`}
+                href={canonicalPath(`/services/${selectedService.id}?model=${encodeURIComponent(label)}`)}
               >
                 {text("smooth-catalog.b858460b54", "Смотреть работы")}
               </a>

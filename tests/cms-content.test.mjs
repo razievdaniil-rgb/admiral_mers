@@ -56,3 +56,19 @@ test("all price mentions in content use identifiers and excluded hero assets are
     Object.keys(content.texts).sort(),
   );
 });
+
+test("editor separates visible page copy from SEO and targets the matching preview page", async () => {
+  const { manifest } = JSON.parse(await readFile("server/seed.json", "utf8"));
+  const title = manifest.texts["figma-sections.f56ec1c042"];
+  assert.equal(title.page, "Главная");
+  assert.equal(title.block, "Первый экран");
+  assert.equal(title.label, "Главный заголовок");
+  assert.equal(title.target, "/#/");
+  const seo = manifest.texts["site.description"];
+  assert.equal(seo.page, "Настройки");
+  assert.match(seo.help, /не выводится видимым текстом/);
+  for (const meta of Object.values(manifest.texts)) {
+    assert.ok(meta.page && meta.block && meta.label);
+    if (meta.page === "Новости") assert.equal(meta.target, "/news");
+  }
+});

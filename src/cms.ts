@@ -10,6 +10,8 @@ export type NewsBlock = {
   text: string;
 };
 export type News = {
+  seoTitle?: string;
+  seoDescription?: string;
   id: string;
   slug: string;
   title: string;

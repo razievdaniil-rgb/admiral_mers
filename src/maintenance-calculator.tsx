@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text } from "./cms";
 import { useState } from "react";
 import { Calculator } from "lucide-react";
@@ -22,7 +23,7 @@ export function MaintenanceCalculator() {
   const link = `${whatsapp}?text=${encodeURIComponent(maintenanceDraft(mode, selected, model))}`;
   return (
     <section className="maintenance-calculator container section">
-      <a className="text-link" href="#/services">
+      <a className="text-link" href={canonicalPath("/services")}>
         {text("maintenance-calculator.7ffc2066e2", "Услуги и прайс")}
       </a>
       <p className="eyebrow">

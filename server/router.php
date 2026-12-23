@@ -11,5 +11,5 @@ if(preg_match('#^/uploads/([a-f0-9]{32}(?:-preview)?\.webp)$#D',$path,$m)){
 $file=realpath($root.$path);
 if($file&&str_starts_with($file,realpath($root).DIRECTORY_SEPARATOR)&&is_file($file))return false;
 if($path==='/admin'||$path==='/admin/'){readfile($root.'/admin/index.html');return true;}
-if($path==='/'){readfile($root.'/index.html');return true;}
-http_response_code(404);echo 'Not found';
+define('CMS_LIBRARY',true);require_once __DIR__.'/app.php';
+servePublic();

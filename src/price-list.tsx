@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text } from "./cms";
 import { useId, useState } from "react";
 import { Search, X } from "lucide-react";
@@ -18,7 +19,7 @@ export function PopularPrices() {
             {text("price-list.db3defda18", "Популярные работы")}
           </h2>
         </div>
-        <a className="text-link" href="#/services">
+        <a className="text-link" href={canonicalPath("/services")}>
           {text("price-list.a917ca757a", "Все услуги и цены")}
         </a>
       </div>
@@ -28,7 +29,7 @@ export function PopularPrices() {
           return (
             <a
               className="popular-price-card"
-              href={`#/services/${item.service}`}
+              href={canonicalPath(`/services/${item.service}`)}
               key={id}
             >
               <span className="price-card-index">0{i + 1}</span>
@@ -69,7 +70,7 @@ export function PriceList({ service }: { service?: string }) {
           )}
         </p>
         <ContactLinks compact />
-        <a className="text-link" href="#/services">
+        <a className="text-link" href={canonicalPath("/services")}>
           {text("price-list.907bdcbc11", "Посмотреть прайс на другие работы")}
         </a>
       </section>
@@ -135,7 +136,7 @@ export function PriceList({ service }: { service?: string }) {
       <div className="price-rows">
         {items.map((item) => (
           <article className="price-row" key={item.id}>
-            <a href={`#/services/${item.service}`}>
+            <a href={canonicalPath(`/services/${item.service}`)}>
               {item.name}
               <span>
                 {text("price-list.3caffc05c7", "Подробнее о направлении")}

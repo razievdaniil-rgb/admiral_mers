@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text } from "./cms";
 import { useDialogMotion } from "./dialog-motion";
 import { useEffect, useRef } from "react";
@@ -28,7 +29,7 @@ export function CategoryModal({
       opener.current?.focus();
     };
   }, []);
-  const url = `#/services/${service.id}${model ? "?model=" + encodeURIComponent(model) : ""}`;
+  const url = canonicalPath(`/services/${service.id}${model ? "?model=" + encodeURIComponent(model) : ""}`);
   return (
     <dialog
       ref={dialog}
@@ -60,7 +61,7 @@ export function CategoryModal({
             <a
               href={
                 service.id === "engine" && /трансмис/i.test(w)
-                  ? `#/services/transmission${model ? "?model=" + encodeURIComponent(model) : ""}`
+                  ? canonicalPath(`/services/transmission${model ? "?model=" + encodeURIComponent(model) : ""}`)
                   : url
               }
               onClick={onClose}

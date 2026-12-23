@@ -76,7 +76,7 @@ function validateContent(array $data): array {
     foreach ($data['prices'] as $key => $work) {
         if (!is_array($work)) fail(422, 'Проверьте прайс.');
         stringValue($work['name'] ?? null, 500, true);
-        if (!is_int($work['price'] ?? null) || $work['price'] < 0 || $work['price'] > 100_000_000) fail(422, 'Стоимость — целое неотрицательное число рублей.');
+        if (!is_int($work['price'] ?? null) || $work['price'] < 0 || $work['price'] > 100_000_000) fail(422, '«'.$work['name'].'»: введите целую сумму от 0 до 100 000 000 ₽.');
         $data['prices'][$key] = ['name'=>$work['name'],'price'=>$work['price']];
     }
     foreach ($data['images'] as $image) { mediaPath($image['src'] ?? null); stringValue($image['alt'] ?? null, 1000); }
@@ -98,6 +98,8 @@ function validateNews(array $data, bool $publishing = false): array {
     mediaPath($news['cover']);
     if (!safeUrl($news['video'], true)) fail(422, 'Укажите HTTPS-ссылку на YouTube, Rutube, VK Видео или Vimeo.');
     if (!is_array($data['blocks'] ?? null) || count($data['blocks']) > 200) fail(422, 'Проверьте текст новости.');
+    $news['seoTitle']=stringValue($data['seoTitle']??'',500);
+    $news['seoDescription']=stringValue($data['seoDescription']??'',2000);
     $news['blocks'] = [];
     foreach ($data['blocks'] as $block) {
         if (!in_array($block['type'] ?? '', ['paragraph','heading','list','quote'],true)) fail(422, 'Неподдерживаемый тип текстового блока.');
@@ -130,6 +132,7 @@ function csrf(): void {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     if ($origin !== '' && $origin !== rtrim(config()['origin'],'/')) fail(403, 'Недопустимый источник запроса.');
 }
+require_once __DIR__.'/seo.php';
 function document(string $id): array {
     $row = query('SELECT * FROM documents WHERE id=?',[$id])->fetch();
     if (!$row) fail(404, 'Запись не найдена.');
@@ -145,24 +148,24 @@ function writeDocument(string $id, array $body): array {
         if (!$row) fail(404,'Запись не найдена.');
         if (($body['revision']??null) !== (int)$row['revision']) fail(409,'Запись изменена в другой вкладке. Скопируйте свои изменения и загрузите свежую версию.');
         $draft = decode($row['draft']); $published = decode($row['published']); $revision = (int)$row['revision']+1;
-        if ($action === 'save') $draft = $id==='content'?validateContent($body['data']??[]):validateNews($body['data']??[]);
+        if ($action === 'save') $draft = $id==='seo'?validateSeo($body['data']??[]):($id==='content'?validateContent($body['data']??[]):validateNews($body['data']??[]));
         if ($action === 'restore') {
             $version = query('SELECT body FROM versions WHERE entity=? AND revision=?',[$id,$body['version']??0])->fetch();
             if (!$version) fail(404,'Версия не найдена.');
             $draft = decode($version['body']);
         }
         if ($action === 'publish') {
-            $draft = $id==='content'?validateContent($draft):validateNews($draft,true);
+            $draft = $id==='seo'?validateSeo($draft):($id==='content'?validateContent($draft):validateNews($draft,true));
             $published = $draft;
-            if ($id !== 'content') {
+            if (str_starts_with($id,'news:')) {
                 foreach (query("SELECT id,published FROM documents WHERE id LIKE 'news:%' AND id<>?",[$id])->fetchAll() as $other) if (($p=decode($other['published'])) && $p['slug']===$published['slug']) fail(409,'Адрес новости уже используется.');
             }
             query('INSERT INTO versions(entity,revision,body,created_at) VALUES(?,?,?,?)',[$id,$revision,encode($published),gmdate('c')]);
             $old=query('SELECT revision FROM versions WHERE entity=? ORDER BY revision DESC',[$id])->fetchAll();
             foreach(array_slice($old,10) as $v)query('DELETE FROM versions WHERE entity=? AND revision=?',[$id,$v['revision']]);
         }
-        if ($action==='unpublish') { if($id==='content')fail(422,'Основное содержимое нельзя снять с публикации.'); $published=null; }
-        query('UPDATE documents SET draft=?,published=?,published_slug=?,revision=?,updated_at=? WHERE id=? AND revision=?',[encode($draft),$published===null?null:encode($published),$id==='content'||$published===null?null:$published['slug'],$revision,gmdate('c'),$id,$row['revision']]);
+        if ($action==='unpublish') { if(in_array($id,['content','seo'],true))fail(422,'Основное содержимое нельзя снять с публикации.'); $published=null; }
+        query('UPDATE documents SET draft=?,published=?,published_slug=?,revision=?,updated_at=? WHERE id=? AND revision=?',[encode($draft),$published===null?null:encode($published),!str_starts_with($id,'news:')||$published===null?null:$published['slug'],$revision,gmdate('c'),$id,$row['revision']]);
         db()->commit();
     } catch (Throwable $e) { if(db()->inTransaction())db()->rollBack(); if($e instanceof PDOException && (string)$e->getCode()==='23000')fail(409,'Адрес новости уже используется.'); throw $e; }
     return document($id);
@@ -208,6 +211,7 @@ function api(): never {
         $summaries=array_map(fn($n)=>array_intersect_key($n,array_flip(['id','slug','title','date','cover','coverAlt'])),$items);
         send(['items'=>array_slice($summaries,($page-1)*$limit,$limit),'total'=>count($items),'page'=>$page,'pages'=>(int)ceil(count($items)/$limit)]);
     }
+    if($path==='/api/seo' && $method==='GET')send(publishedSeo());
     sessionBoot();
     if($method!=='GET')csrf();
     if($path==='/api/session' && $method==='GET')send(['authenticated'=>isset($_SESSION['admin']),'csrf'=>$_SESSION['csrf']]);
@@ -230,8 +234,8 @@ function api(): never {
     if($path==='/api/logout' && $method==='POST'){$_SESSION=[];session_destroy();send(['ok'=>true]);}
     if($path==='/api/manifest' && $method==='GET')send(seed()['manifest']);
     if($path==='/api/preview' && $method==='GET'){
-        $entity=$_GET['entity']??'content';if($entity!=='content'&&!preg_match('/^news:[a-f0-9]{32}$/D',$entity))fail(404,'Запись не найдена.');
-        $published=document('content')['published'];$draft=document($entity)['draft'];send(['content'=>$entity==='content'?$draft:$published,'news'=>$entity==='content'?null:$draft]);
+        $entity=$_GET['entity']??'content';if(!in_array($entity,['content','seo'],true)&&!preg_match('/^news:[a-f0-9]{32}$/D',$entity))fail(404,'Запись не найдена.');
+        $published=document('content')['published'];$draft=document($entity)['draft'];send(['content'=>$entity==='content'?$draft:$published,'news'=>str_starts_with($entity,'news:')?$draft:null,'seo'=>$entity==='seo'?$draft:null]);
     }
     if($path==='/api/media'){
         if($method==='GET')send(query('SELECT * FROM media ORDER BY created_at DESC LIMIT 500')->fetchAll());
@@ -244,12 +248,17 @@ function api(): never {
             query('INSERT INTO documents(id,draft,published,revision,updated_at) VALUES(?,?,NULL,1,?)',[$id,encode($draft),gmdate('c')]);send(document($id),201);
         }
     }
+    if($path==='/api/documents/seo'){
+        seoDocument();
+        if($method==='GET')send(document('seo'));
+        if($method==='POST')send(writeDocument('seo',input()));
+    }
     if(preg_match('#^/api/documents/(content|news:[a-f0-9]{32})$#D',$path,$m)){
         if($method==='GET')send(document($m[1]));
         if($method==='POST')send(writeDocument($m[1],input()));
     }
     fail(404,'Адрес не найден.');
 }
-if (PHP_SAPI !== 'cli' || defined('CMS_RUN_HTTP')) {
+if (!defined('CMS_LIBRARY') && (PHP_SAPI !== 'cli' || defined('CMS_RUN_HTTP'))) {
     try { api(); } catch(ApiError $e){send(['error'=>$e->getMessage()],$e->status);}catch(Throwable $e){error_log((string)$e);send(['error'=>'Ошибка сервера. Изменения не опубликованы.'],500);}
 }

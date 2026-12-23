@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text, imageAlt } from "./cms";
 import { NewsFeed } from "./news";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -257,11 +258,11 @@ export function FigmaHome() {
             <div className="fhero-actions">
               <ContactLinks compact />
               <div className="hero-quick-actions">
-                <a className="hero-maintenance-link" href="#/maintenance-cost">
+                <a className="hero-maintenance-link" href={canonicalPath("/maintenance-cost")}>
                   <Calculator size={17} />
                   {text("figma-sections.56e459e337", "Рассчитать ТО")}
                 </a>
-                <a className="text-link" href="#/services">
+                <a className="text-link" href={canonicalPath("/services")}>
                   {text("figma-sections.f1268e501b", "Услуги и цены ")}
                   <ArrowRight size={17} />
                 </a>
@@ -292,7 +293,7 @@ export function FigmaHome() {
                 "Услуги для Вашего автомобиля",
               )}
             >
-              <a href="#/services/maintenance">
+              <a href={canonicalPath("/services/maintenance")}>
                 <span>
                   {text("figma-sections.e79c3af820", "ТО Mercedes-Benz")}
                 </span>
@@ -300,7 +301,7 @@ export function FigmaHome() {
                   {text("figma-sections.52cd9c241a", "от 7 750 ₽")}
                 </strong>
               </a>
-              <a href="#/services/diagnostics">
+              <a href={canonicalPath("/services/diagnostics")}>
                 <span>
                   {text("figma-sections.6538560694", "Диагностика Xentry")}
                 </span>
@@ -308,7 +309,7 @@ export function FigmaHome() {
                   {text("figma-sections.cbc5659035", "от 3 700 ₽")}
                 </strong>
               </a>
-              <a href="#/services/suspension">
+              <a href={canonicalPath("/services/suspension")}>
                 <span>
                   {text("figma-sections.ea6e74b671", "Ходовая и тормоза")}
                 </span>
@@ -316,7 +317,7 @@ export function FigmaHome() {
                   {text("figma-sections.f87d55b553", "Колодки от 4 550 ₽")}
                 </strong>
               </a>
-              <a href="#/services/detailing">
+              <a href={canonicalPath("/services/detailing")}>
                 <span>{text("figma-sections.b9d7ccd5bd", "Детейлинг")}</span>
                 <strong>
                   {text("figma-sections.3e096cd603", "Кузов и салон")}
@@ -338,7 +339,7 @@ export function FigmaHome() {
               "27 лет специализации на Mercedes-Benz",
             )}
           </span>
-          <a href="#/contacts">
+          <a href={canonicalPath("/contacts")}>
             {text("figma-sections.a2f4daa4e9", "Два техцентра в Москве")}
           </a>
         </div>
@@ -374,7 +375,7 @@ export function FigmaHome() {
             {text("figma-sections.a4ec286372", "адреса в Москве")}
           </span>
         </div>
-        <a href="#/about" className="text-link">
+        <a href={canonicalPath("/about")} className="text-link">
           {text("figma-sections.adfcd2dc82", "Больше о техцентре")}
         </a>
       </section>
@@ -400,7 +401,7 @@ export function FigmaHome() {
         <div className="figma-service-links">
           {services.map((s) => (
             <a
-              href={`#/services/${s.id}`}
+              href={canonicalPath(`/services/${s.id}`)}
               className="sculpture-card"
               key={s.id}
             >
@@ -410,7 +411,7 @@ export function FigmaHome() {
             </a>
           ))}
         </div>
-        <a className="button" href="#/services">
+        <a className="button" href={canonicalPath("/services")}>
           {text("figma-sections.dda65809b4", "Смотреть услуги и цены")}
         </a>
       </section>

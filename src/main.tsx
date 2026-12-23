@@ -1,3 +1,5 @@
+import { installAnalytics, trackPage } from "./analytics";
+import { canonicalPath, internalPath, applySeo, type SeoData } from "./routes";
 import { text, imageAlt } from "./cms";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -59,8 +61,15 @@ import "./comfort-gallery.css";
 import "./interaction-polish.css";
 import "./visual-consistency.css";
 import { NewsFeed, NewsPage } from "./news";
+import { BusinessFooter, LegalPage, legalTitles } from "./legal";
+import {
+  MapPermission,
+  PrivacyControls,
+  usePrivacyPreference,
+} from "./privacy-controls";
 
 gsap.registerPlugin(ScrollTrigger);
+installAnalytics();
 type Booking = { service?: string; model?: string; branch?: string };
 const icons = {
   scan: ScanLine,
@@ -84,7 +93,7 @@ const nav = [
 function Logo({ since: _since = false }: { since?: boolean }) {
   return (
     <a
-      href="#/"
+      href={canonicalPath("/")}
       className="logo"
       aria-label={text(
         "main.016562d2d3",
@@ -220,7 +229,7 @@ function Header({ route }: { route: string }) {
           {nav.map(([path, label]) => (
             <a
               key={path}
-              href={`#${path}`}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
               aria-current={
                 (path === "/" ? route === "/" : route.startsWith(path))
                   ? "page"
@@ -267,11 +276,18 @@ function Header({ route }: { route: string }) {
           aria-label={text("main.798f2ac257", "Мобильная навигация")}
         >
           {nav.map(([path, label]) => (
-            <a key={path} href={`#${path}`} onClick={() => setOpen(false)}>
+            <a
+              key={path}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
+              onClick={() => setOpen(false)}
+            >
               {label}
             </a>
           ))}
-          <a href="#/maintenance-cost" onClick={() => setOpen(false)}>
+          <a
+            href={canonicalPath("/maintenance-cost")}
+            onClick={() => setOpen(false)}
+          >
             {text("main.5da237693b", "Рассчитать ТО")}
           </a>
           <ContactLinks compact />
@@ -293,7 +309,10 @@ function Footer() {
         <Logo />
         <nav aria-label={text("main.9467ff7ac5", "Навигация в подвале")}>
           {nav.map(([path, label]) => (
-            <a key={path} href={`#${path}`}>
+            <a
+              key={path}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
+            >
               {label}
             </a>
           ))}
@@ -301,6 +320,7 @@ function Footer() {
         <a href={telephone}>{phone}</a>
       </div>
       <ContactLinks />
+      <BusinessFooter />
       <div className="footer-bottom">
         <span>
           © {new Date().getFullYear()}{" "}
@@ -312,7 +332,7 @@ function Footer() {
             "Независимый специализированный сервис Mercedes-Benz",
           )}
         </span>
-        <a href="#/privacy">
+        <a href={canonicalPath("/privacy")}>
           {text("main.3dd993106e", "О персональных данных")}
         </a>
       </div>
@@ -331,7 +351,7 @@ function Intro({
   return (
     <section className="page-intro container">
       <div className="breadcrumbs">
-        <a href="#/">{text("main.db2c44ae61", "Главная")}</a>
+        <a href={canonicalPath("/")}>{text("main.db2c44ae61", "Главная")}</a>
         <span>/</span>
         <span>{eyebrow}</span>
       </div>
@@ -484,7 +504,7 @@ function ServicesPage() {
         </button>
         {allServices.map((s) => (
           <a
-            href={`#/services/${s.id}`}
+            href={canonicalPath(`/services/${s.id}`)}
             key={s.id}
             aria-label={s.short}
             title={s.short}
@@ -562,11 +582,12 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
   const content = serviceContent[service.id];
   return (
     <>
-      <Intro
-        eyebrow={text("main.5f4483ca27", "Услуги")}
-        title={service.title}
-        description={service.intro}
-      />
+      <nav className="container breadcrumbs" aria-label="Хлебные крошки">
+        <a href="/">Главная</a>
+        <span> / </span>
+        <a href="/services/">Услуги</a>
+        <span> / {service.title}</span>
+      </nav>
       <section className="service-detail container">
         <div className="service-photo" data-reveal>
           <Image src={service.image} alt={service.imageAlt} eager />
@@ -592,13 +613,16 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
                 : text("main.9fcf466b74", "работы")}
             </BookButton>
             {service.id === "maintenance" && (
-              <a className="button secondary" href="#/maintenance-cost">
+              <a
+                className="button secondary"
+                href={canonicalPath("/maintenance-cost")}
+              >
                 {text("main.be7768e12d", "Рассчитать ТО")}
               </a>
             )}
             {service.id === "engine" && (
               <div className="service-related-links">
-                <a href="#/services/transmission">
+                <a href={canonicalPath("/services/transmission")}>
                   {text("main.66e4b26a83", "КПП, РКПП, раздатка и редукторы")}
                 </a>
               </div>
@@ -619,7 +643,7 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
               "Стоимость, сроки и объём работ согласуем после диагностики. Без ремонта, о котором Вы не договаривались.",
             )}
           </p>
-          <a className="back-link" href="#/services">
+          <a className="back-link" href={canonicalPath("/services")}>
             <ChevronLeft size={17} />
             {text("main.201b7ed6b0", "К списку услуг")}
           </a>
@@ -726,6 +750,7 @@ function AboutPage() {
   );
 }
 function Map() {
+  const preference = usePrivacyPreference();
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -746,7 +771,7 @@ function Map() {
     .join("~");
   return (
     <div className="map-frame" ref={host}>
-      {visible && (
+      {visible && preference?.maps && (
         <iframe
           title={text(
             "main.9c9457f79c",
@@ -757,6 +782,7 @@ function Map() {
           allowFullScreen
         />
       )}
+      {!preference?.maps && <MapPermission />}
       <a
         className="map-fallback"
         href={`https://yandex.ru/maps/?pt=${encodeURIComponent(points)}&z=11`}
@@ -794,46 +820,53 @@ function ContactsPage() {
     </>
   );
 }
-function Privacy() {
-  return (
-    <>
-      <Intro
-        eyebrow={text("main.3d99caacb1", "О персональных данных")}
-        title={text("main.f705c53ecd", "Связь с техцентром")}
-      />
-      <section className="container legal-copy">
-        <p>
-          {text(
-            "main.7b53bb8007",
-            "На сайте нет формы сбора заявок. Для общения Вы можете позвонить или перейти в Telegram и WhatsApp. Переписка происходит в выбранном Вами сервисе на его условиях.",
-          )}
-        </p>
-        <p>
-          {text("main.749223e509", "Для записи позвоните по номеру ")}
-          <a href={telephone}>{phone}</a>.
-        </p>
-        <p>
-          {text(
-            "main.563b77f191",
-            "В разделе контактов используется внешняя карта Яндекса. При её загрузке браузер обращается к сервису Яндекса, где действуют его условия обработки данных.",
-          )}
-        </p>
-        <a className="text-link" href="#/">
-          {text("main.2e9cbd6e25", "На главную")}
-          <ArrowRight size={18} />
-        </a>
-      </section>
-    </>
-  );
+function readRoute() {
+  return internalPath(location.pathname + location.search);
 }
 function App() {
-  const [route, setRoute] = useState(location.hash.slice(1) || "/");
+  const [route, setRoute] = useState(readRoute);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
-    const change = () => setRoute(location.hash.slice(1) || "/");
+    const change = () => {
+      if (location.hash.startsWith("#/"))
+        history.replaceState(null, "", canonicalPath(location.hash.slice(1)));
+      setRoute(readRoute());
+    };
+    const navigate = (event: MouseEvent) => {
+      const a = (event.target as Element)?.closest?.("a");
+      if (
+        !a ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        a.target ||
+        a.hasAttribute("download")
+      )
+        return;
+      const url = new URL(a.href, location.href);
+      if (
+        url.origin !== location.origin ||
+        url.hash ||
+        url.pathname.startsWith("/admin") ||
+        url.pathname.startsWith("/api")
+      )
+        return;
+      event.preventDefault();
+      history.pushState(null, "", canonicalPath(url.pathname + url.search));
+      change();
+    };
+    document.addEventListener("click", navigate);
     addEventListener("hashchange", change);
-    return () => removeEventListener("hashchange", change);
+    addEventListener("popstate", change);
+    return () => {
+      document.removeEventListener("click", navigate);
+      removeEventListener("hashchange", change);
+      removeEventListener("popstate", change);
+    };
   }, []);
   const path = route.split("?")[0];
   const model =
@@ -841,7 +874,16 @@ function App() {
   const service = allServices.find((s) => path === `/services/${s.id}`);
   useEffect(() => {
     document.title = `${service?.title || { "/": text("main.71f97060bc", "Только Mercedes-Benz с 1999 года"), "/services": text("main.3098d3986d", "Услуги"), "/maintenance-cost": text("main.0319f71416", "Рассчитать ТО"), "/about": text("main.db09c18b43", "О нас"), "/contacts": text("main.a4ff4ad76e", "Контакты"), "/privacy": text("main.50841fcd1e", "О персональных данных") }[path] || text("main.9a9d812f67", "Страница не найдена")} — ТехЦентр Адмирал`;
+
     window.scrollTo({ top: 0, behavior: "instant" });
+    if (legalTitles[path])
+      document.title = `${legalTitles[path]} — ТехЦентр Адмирал`;
+    if (path === "/news") document.title = "Новости — ТехЦентр Адмирал";
+    applySeo(
+      location.pathname,
+      (window as Window & { admiralSeo?: SeoData }).admiralSeo || {},
+    );
+    if (!path.startsWith("/news/")) queueMicrotask(trackPage);
     if (!first.current) main.current?.focus({ preventScroll: true });
     first.current = false;
     if (
@@ -925,8 +967,8 @@ function App() {
           <NewsFeed />
         ) : path.startsWith("/news/") ? (
           <NewsPage slug={path.slice(6)} />
-        ) : path === "/privacy" ? (
-          <Privacy />
+        ) : legalTitles[path] ? (
+          <LegalPage path={path} />
         ) : service ? (
           <ServicePage service={service} model={model} />
         ) : (
@@ -940,7 +982,7 @@ function App() {
               )}
             />
             <div className="container section">
-              <a className="button" href="#/">
+              <a className="button" href={canonicalPath("/")}>
                 {text("main.b8f5e7571b", "На главную")}
                 <ArrowRight />
               </a>
@@ -949,6 +991,7 @@ function App() {
         )}
       </main>
       <Footer />
+      <PrivacyControls />
       <div className="mobile-contact-dock">
         <ContactLinks compact />
       </div>

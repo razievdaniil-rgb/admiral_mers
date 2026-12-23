@@ -1,8 +1,11 @@
+import { canonicalPath } from "./routes";
 import { setContent, text, type Content } from "./cms";
 import "./fonts.css";
 async function start() {
   const root = document.getElementById("root")!;
-  root.textContent = "Загружаем сайт…";
+  if (!root.hasChildNodes()) root.textContent = "Загружаем сайт…";
+  if (location.hash.startsWith("#/"))
+    history.replaceState(null, "", canonicalPath(location.hash.slice(1)));
   try {
     const preview = new URLSearchParams(location.search).get("preview");
     const endpoint = preview
@@ -10,12 +13,22 @@ async function start() {
       : import.meta.env.VITE_CMS_MODE === "api"
         ? "/api/content"
         : "/content.initial.json";
+    const seoEndpoint =
+      import.meta.env.VITE_CMS_MODE === "api"
+        ? "/api/seo"
+        : "/seo.initial.json";
+    const seoResponse = await fetch(seoEndpoint, { cache: "no-cache" });
+    if (!seoResponse.ok) throw new Error("SEO unavailable");
+    (window as Window & { admiralSeo?: unknown }).admiralSeo =
+      await seoResponse.json();
     const response = await fetch(endpoint, {
       credentials: "same-origin",
       cache: "no-cache",
     });
     if (!response.ok) throw new Error("content unavailable");
     const data = await response.json();
+    if (preview && data.seo)
+      (window as Window & { admiralSeo?: unknown }).admiralSeo = data.seo;
     const content: Content = preview ? data.content : data;
     if (!content?.texts || !content.prices || !content.galleries)
       throw new Error("invalid content");

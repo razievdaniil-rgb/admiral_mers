@@ -1,3 +1,4 @@
+import { trackPage } from "./analytics";
 import { useEffect, useState, Fragment } from "react";
 import { text, type News } from "./cms";
 import { assetUrl } from "./assets";
@@ -39,7 +40,7 @@ export function InlineText({ value }: { value: string }) {
 function NewsCard({ item }: { item: News }) {
   return (
     <article className="news-card">
-      <a href={`#/news/${item.slug}`}>
+      <a href={`/news/${item.slug}`}>
         <img src={assetUrl(item.cover)} alt={item.coverAlt} loading="lazy" />
         <time dateTime={item.date}>
           {new Date(item.date + "T12:00:00").toLocaleDateString("ru-RU")}
@@ -90,7 +91,7 @@ export function NewsFeed({ preview = false }: { preview?: boolean }) {
           )}
         </div>
         {preview && (
-          <a className="text-link" href="#/news">
+          <a className="text-link" href="/news">
             Все новости
           </a>
         )}
@@ -166,11 +167,28 @@ export function NewsPage({ slug }: { slug: string }) {
     return () => controller.abort();
   }, [slug]);
   useEffect(() => {
-    if (news) document.title = `${news.title} — ТехЦентр Адмирал`;
+    if (news) {
+      document.title = news.seoTitle?.trim() || `${news.title} — Адмирал`;
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute(
+          "content",
+          news.seoDescription?.trim() ||
+            (news.blocks[0]?.text || news.title).slice(0, 160),
+        );
+      let c = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!c) {
+        c = document.createElement("link");
+        c.rel = "canonical";
+        document.head.append(c);
+      }
+      c.href = "https://mercedes-admiral.com/news/" + news.slug + "/";
+      trackPage();
+    }
   }, [news]);
   return (
     <article className="container section news-article">
-      <a className="text-link" href="#/news">
+      <a className="text-link" href="/news">
         Все новости
       </a>
       {error ? (

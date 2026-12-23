@@ -102,6 +102,15 @@ test(
         }
       }
       assert.equal(server.exitCode, null, logs);
+      for (const path of [
+        "/news",
+        "/news/test-article",
+        "/news/test-article/",
+      ]) {
+        const page = await fetch(origin + path);
+        assert.equal(page.status, path === "/news" ? 200 : 404, `direct news route: ${path}`);
+        assert.match(await page.text(), /id="root"/);
+      }
       const initial = (await req("content")).data;
       assert.equal(initial.prices.to.price, 7750);
       await req("documents/content", undefined, { status: 401 });
@@ -116,6 +125,28 @@ test(
       const logged = (await req("login", { username: "test-admin", password }))
         .data;
       csrf = logged.csrf;
+      let sd = (await req("documents/seo")).data;
+      const seoData = structuredClone(sd.draft);
+      seoData['/services/diagnostics/'] = {title:'Диагностика <Мерседес> — проверка SEO',description:'Индивидуальное описание диагностики & сервиса'};
+      const originalHtml = await (await fetch(origin+'/services/diagnostics/')).text();
+      assert.equal((originalHtml.match(/<h1\b/g)||[]).length,1);
+      assert.match(originalHtml,/Чтение ошибок/);
+      sd=(await req('documents/seo',{action:'save',revision:sd.revision,data:seoData})).data;
+      assert.doesNotMatch(await(await fetch(origin+'/services/diagnostics/')).text(),/проверка SEO/);
+      assert.equal((await req('documents/seo')).data.draft['/services/diagnostics/'].title,seoData['/services/diagnostics/'].title);
+      await req('documents/seo',{action:'publish',revision:sd.revision});
+      const html=await(await fetch(origin+'/services/diagnostics/')).text();
+      assert.match(html,/<title>Диагностика &lt;Мерседес&gt; — проверка SEO<\/title>/);
+      assert.match(html,/Индивидуальное описание диагностики &amp; сервиса/);
+      assert.equal((html.match(/<h1\b/g)||[]).length,1);
+      assert.doesNotMatch(html,/<script>alert/);
+      assert.match(html,/@graph/);
+      assert.match(await(await fetch(origin+'/sitemap.xml')).text(),/services\/to-mercedes\//);
+      assert.match(await(await fetch(origin+'/robots.txt')).text(),/Disallow: \/admin/);
+      assert.equal((await fetch(origin+'/services/maintenance',{redirect:'manual'})).status,301);
+      assert.equal((await fetch(origin+'/missing-page/')).status,404);
+      const badSeo=structuredClone(seoData);badSeo['/injected/']={title:'x',description:'y'};
+      await req('documents/seo',{action:'save',revision:sd.revision+1,data:badSeo},{status:422});
       let doc = (await req("documents/content")).data;
       const modified = structuredClone(doc.draft);
       modified.prices.to.price = 12345;
@@ -148,12 +179,16 @@ test(
         { status: 422 },
       );
       const invalidPrice = structuredClone(modified);
-      invalidPrice.prices.to.price = -1;
-      await req(
-        "documents/content",
-        { action: "save", revision: doc.revision, data: invalidPrice },
-        { status: 422 },
-      );
+      for (const price of [-1, 0.5, null, 315000000000]) {
+        invalidPrice.prices.to.price = price;
+        const rejected = await req(
+          "documents/content",
+          { action: "save", revision: doc.revision, data: invalidPrice },
+          { status: 422 },
+        );
+        assert.match(rejected.data.error, /100 000 000 ₽/);
+        assert.ok(rejected.data.error.includes(invalidPrice.prices.to.name));
+      }
       const injected = structuredClone(modified);
       injected.texts["contacts.telegram"] = "javascript:alert(1)";
       await req(

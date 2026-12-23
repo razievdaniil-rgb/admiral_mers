@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text, imageAlt } from "./cms";
 import { assetUrl, media } from "./assets";
 import { telephone } from "./data";
@@ -117,7 +118,7 @@ export function TeamSection({ preview = false }: { preview?: boolean }) {
           )}
         </p>
         {preview ? (
-          <a className="button secondary" href="#/about?section=team">
+          <a className="button secondary" href={canonicalPath("/about?section=team")}>
             {text("team.7790318535", "Подробнее о команде")}
           </a>
         ) : (

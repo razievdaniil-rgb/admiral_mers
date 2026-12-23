@@ -1,3 +1,4 @@
+import { canonicalPath } from "./routes";
 import { text, imageAlt } from "./cms";
 import { useEffect, useId, useRef, useState } from "react";
 import { Pause, Play, ArrowUpRight } from "lucide-react";
@@ -182,7 +183,7 @@ export function AboutFilm() {
         ))}
         <a
           className="about-film-link"
-          href="#/about"
+          href={canonicalPath("/about")}
           aria-label={text(
             "about-film.80dd61da7c",
             "Подробнее об истории Адмирала",
