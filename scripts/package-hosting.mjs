@@ -4,6 +4,7 @@ await mkdir(destination + "/private", { recursive: true });
 await cp("dist", destination + "/site", { recursive: true });
 for (const name of [
   "app.php",
+  "accounting.php",
   "seo.php",
   "routes.json",
   "cli.php",

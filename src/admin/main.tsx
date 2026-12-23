@@ -1,3 +1,4 @@
+import { canonicalPath, pageRoutes, type SeoData } from "../routes";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -13,12 +14,17 @@ import {
   X,
   Upload,
   Check,
+  Settings2,
 } from "lucide-react";
 import type { Content, News, NewsBlock } from "../cms";
 import "../fonts.css";
 import "./style.css";
+import { MAX_PRICE, PriceInput } from "./price-input";
+import { Accounting } from "./accounting";
+type Role = "superadmin" | "admin" | "accountant";
+type Session = { authenticated: boolean; csrf: string; role: Role | null; username: string | null };
 
-type Doc<T = Content | News> = {
+type Doc<T = Content | News | SeoData> = {
   id: string;
   revision: number;
   draft: T;
@@ -28,7 +34,19 @@ type Doc<T = Content | News> = {
 type Media = { src: string; preview: string; name: string };
 type Manifest = {
   media: Media[];
-  texts: Record<string, { label: string; value: string; group: string }>;
+  texts: Record<
+    string,
+    {
+      label: string;
+      value: string;
+      group: string;
+      page: string;
+      block: string;
+      help?: string;
+      editable: boolean;
+      target?: string;
+    }
+  >;
   images: Record<string, { label: string; src: string; alt: string }>;
 };
 let token = "";
@@ -367,8 +385,10 @@ function Admin() {
   const [manifest, setManifest] = useState<Manifest | null>(null),
     [contentDoc, setContentDoc] = useState<Doc<Content> | null>(null),
     [content, setContent] = useState<Content | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
+  const [accountingDirty, setAccountingDirty] = useState(false);
   const [section, setSection] = useState("pages"),
-    [group, setGroup] = useState(""),
+    [group, setGroup] = useState("Главная / Первый экран"),
     [search, setSearch] = useState("");
   const [newsList, setNewsList] = useState<Doc<News>[]>([]),
     [newsDoc, setNewsDoc] = useState<Doc<News> | null>(null),
@@ -379,17 +399,28 @@ function Admin() {
     [pick, setPick] = useState<((m: Media) => void) | null>(null),
     [confirmAction, setConfirmAction] = useState<string | null>(null),
     [history, setHistory] = useState(false);
-  const current = section === "news" ? newsDoc : contentDoc;
-  const draft = section === "news" ? news : content;
-  const dirty =
-    !!current && JSON.stringify(current.draft) !== JSON.stringify(draft);
+  const [seoDoc, setSeoDoc] = useState<Doc<SeoData> | null>(null);
+  const [seo, setSeo] = useState<SeoData | null>(null);
+  const [seoPath, setSeoPath] = useState("/");
+  const isAccounting = section === "orders" || section === "expenses";
+  const current =
+    isAccounting ? null : section === "settings" ? seoDoc : section === "news" ? newsDoc : contentDoc;
+  const draft =
+    section === "settings" ? seo : section === "news" ? news : content;
+  const dirty = accountingDirty ||
+    (!!current && JSON.stringify(current.draft) !== JSON.stringify(draft));
+  useEffect(() => {
+    if (isAccounting && !accountingDirty) setError("");
+  }, [isAccounting, accountingDirty]);
   const unpublished =
     !!current &&
     JSON.stringify(current.draft) !== JSON.stringify(current.published);
   useEffect(() => {
-    api<{ authenticated: boolean; csrf: string }>("session")
+    api<Session>("session")
       .then((v) => {
         token = v.csrf;
+        setRole(v.role);
+        if (v.role === "accountant") setSection("orders");
         setSession(v.authenticated);
       })
       .catch((e) => {
@@ -398,20 +429,23 @@ function Admin() {
       });
   }, []);
   async function load() {
-    const [m, c, n] = await Promise.all([
+    const [m, c, n, sd] = await Promise.all([
       api<Manifest>("manifest"),
       api<Doc<Content>>("documents/content"),
       api<Doc<News>[]>("admin/news"),
+      api<Doc<SeoData>>("documents/seo"),
     ]);
+    setSeoDoc(sd);
+    setSeo(clone(sd.draft));
     setManifest(m);
     setContentDoc(c);
     setContent(clone(c.draft));
     setNewsList(n);
-    setGroup(Object.values(m.texts)[0]?.group ?? "");
+    setGroup("Главная / Первый экран");
   }
   useEffect(() => {
-    if (session) void load().catch((e) => setError(e.message));
-  }, [session]);
+    if (session && (role === "superadmin" || role === "admin")) void load().catch((e) => setError(e.message));
+  }, [session, role]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [section, newsDoc?.id]);
@@ -428,7 +462,7 @@ function Admin() {
   function leave(action: () => void) {
     if (dirty) {
       setError(
-        "Сначала сохраните черновик или отмените несохранённые изменения.",
+        isAccounting ? "Сначала сохраните запись или отмените изменения в форме." : "Сначала сохраните черновик или отмените несохранённые изменения.",
       );
       return;
     }
@@ -442,12 +476,14 @@ function Admin() {
     setBusy(true);
     setError("");
     try {
-      const v = await api<{ authenticated: boolean; csrf: string }>("login", {
+      const v = await api<Session>("login", {
         username,
         password,
       });
       token = v.csrf;
       setPassword("");
+      setRole(v.role);
+      setSection(v.role === "accountant" ? "orders" : "pages");
       setSession(true);
     } catch (e) {
       setError((e as Error).message);
@@ -461,13 +497,33 @@ function Admin() {
     setError("");
     setNotice("");
     try {
+      if (
+        action === "save" &&
+        section !== "news" &&
+        section !== "settings" &&
+        content
+      ) {
+        for (const work of Object.values(content.prices)) {
+          if (
+            !Number.isSafeInteger(work.price) ||
+            work.price < 0 ||
+            work.price > MAX_PRICE
+          )
+            throw Error(
+              `«${work.name}»: введите целую сумму от 0 до 100 000 000 ₽.`,
+            );
+        }
+      }
       const result = await api<Doc>("documents/" + current.id, {
         action,
         revision: current.revision,
         ...(action === "save" ? { data: draft } : {}),
         ...(version ? { version } : {}),
       });
-      if (section === "news") {
+      if (section === "settings") {
+        setSeoDoc(result as Doc<SeoData>);
+        setSeo(clone(result.draft as SeoData));
+      } else if (section === "news") {
         setNewsDoc(result as Doc<News>);
         setNews(clone(result.draft as News));
         setNewsList(await api("admin/news"));
@@ -492,6 +548,7 @@ function Admin() {
     }
   }
   function changeContent(update: (c: Content) => void) {
+    setError("");
     setContent((c) => {
       const next = clone(c!);
       update(next);
@@ -537,10 +594,21 @@ function Admin() {
   }
   function preview() {
     if (!current) return;
-    const hash =
-      section === "news" ? `#/news/${news?.slug || "preview"}` : "#/";
+    const raw =
+      section === "settings"
+        ? seoPath
+        : section === "news"
+          ? "/news/" + (news?.slug || "preview") + "/"
+          : Object.values(manifest?.texts ?? {}).find((m) => m.group === group)
+              ?.target || "/";
+    const target = canonicalPath(
+      raw.includes("#/") ? raw.slice(raw.indexOf("#") + 1) : raw,
+    );
     window.open(
-      `/?preview=${encodeURIComponent(current.id)}${hash}`,
+      target +
+        (target.includes("?") ? "&" : "?") +
+        "preview=" +
+        encodeURIComponent(current.id),
       "_blank",
       "noopener,noreferrer",
     );
@@ -550,12 +618,15 @@ function Admin() {
     if (target >= 0 && target < items.length)
       [items[index], items[target]] = [items[target], items[index]];
   }
-  const navigation = [
-    { id: "pages", name: "Страницы", icon: FileText },
-    { id: "prices", name: "Цены", icon: Banknote },
+  const cmsNavigation = [
+    { id: "pages", name: "Тексты сайта", icon: FileText },
+    { id: "prices", name: "Прайс-лист", icon: Banknote },
     { id: "photos", name: "Фотографии", icon: Image },
     { id: "news", name: "Новости", icon: Newspaper },
+    { id: "settings", name: "SEO страниц", icon: Settings2 },
   ];
+  const navigation = role === "accountant" ? [] : cmsNavigation;
+  const canAccount = role === "superadmin" || role === "accountant";
   if (session === null)
     return (
       <div className="login">
@@ -616,12 +687,21 @@ function Admin() {
             <button
               key={item.id}
               className={section === item.id ? "active" : ""}
-              onClick={() => leave(() => setSection(item.id))}
+              onClick={() =>
+                leave(() => {
+                  setSection(item.id);
+                  if (item.id === "pages") setGroup("Главная / Первый экран");
+                  if (item.id === "settings")
+                    setGroup("Настройки / Поисковые системы");
+                  setSearch("");
+                })
+              }
             >
               <item.icon size={19} />
               {item.name}
             </button>
           ))}
+          {canAccount && <div className="accounting-nav"><p>Бухгалтерия</p>{[{ id: "orders", name: "Заказ-наряды" }, { id: "expenses", name: "Расходы" }].map(item => <button key={item.id} className={section === item.id ? "active" : ""} onClick={() => leave(() => setSection(item.id))}><Banknote size={19} />{item.name}</button>)}</div>}
         </nav>
         <div className="sidebar-bottom">
           <a href="/" target="_blank" rel="noopener noreferrer">
@@ -646,7 +726,7 @@ function Admin() {
         <header className="workspace-header">
           <div>
             <p className="eyebrow">ТехЦентр Адмирал</p>
-            <h1>{navigation.find((n) => n.id === section)?.name}</h1>
+            <h1>{isAccounting ? "Бухгалтерия / " + (section === "orders" ? "Заказ-наряды" : "Расходы") : navigation.find((n) => n.id === section)?.name}</h1>
           </div>
           <span className={"status " + (dirty || unpublished ? "draft" : "")}>
             <span />
@@ -654,7 +734,7 @@ function Admin() {
               ? "Есть несохранённые изменения"
               : unpublished
                 ? "Есть неопубликованный черновик"
-                : "Изменения опубликованы"}
+                : isAccounting ? "Данные сохраняются сразу" : "Изменения опубликованы"}
           </span>
         </header>
         {error && (
@@ -671,7 +751,9 @@ function Admin() {
             {notice}
           </div>
         )}
-        {!manifest || !content ? (
+        {isAccounting && canAccount ? (
+          <Accounting kind={section as "orders" | "expenses"} request={api} onDirty={setAccountingDirty} />
+        ) : !manifest || !content ? (
           <section className="panel">
             <p>Загружаем содержимое…</p>
             <button
@@ -686,27 +768,69 @@ function Admin() {
             {section === "pages" && (
               <>
                 <p className="section-intro">
-                  Меняйте содержание страниц. Расположение блоков и оформление
-                  сохранятся.
+                  Выберите страницу и блок, который хотите изменить. Начните с
+                  «Главная → Первый экран», чтобы поменять главный заголовок.
                 </p>
+                {section === "pages" && (
+                  <nav className="page-picker" aria-label="Страницы сайта">
+                    {[
+                      "Главная",
+                      "Услуги",
+                      "О нас",
+                      "Контакты",
+                      "Калькулятор ТО",
+                      "Новости",
+                      "Шапка и подвал",
+                      "Персональные данные",
+                    ].map((page) => (
+                      <button
+                        key={page}
+                        className={
+                          group.startsWith(page + " / ") ? "selected" : ""
+                        }
+                        onClick={() => {
+                          const first =
+                            Object.values(manifest.texts).find(
+                              (m) =>
+                                m.page === page && m.block === "Первый экран",
+                            ) ||
+                            Object.values(manifest.texts).find(
+                              (m) => m.page === page && m.editable,
+                            );
+                          if (first) setGroup(first.group);
+                          setSearch("");
+                        }}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </nav>
+                )}
                 <div className="filter-bar">
                   <label>
-                    Раздел страницы
+                    Блок страницы
                     <select
                       value={group}
                       onChange={(e) => setGroup(e.target.value)}
                     >
                       {[
                         ...new Set(
-                          Object.values(manifest.texts).map((v) => v.group),
+                          Object.values(manifest.texts)
+                            .filter(
+                              (v) =>
+                                v.editable && v.page === group.split(" / ")[0],
+                            )
+                            .map((v) => v.group),
                         ),
                       ].map((g) => (
-                        <option key={g}>{g}</option>
+                        <option key={g} value={g}>
+                          {g.split(" / ")[1]}
+                        </option>
                       ))}
                     </select>
                   </label>
                   <label>
-                    Поиск по текстам
+                    Найти текст на этой странице
                     <input
                       type="search"
                       value={search}
@@ -719,7 +843,9 @@ function Admin() {
                   {Object.entries(manifest.texts)
                     .filter(
                       ([id, m]) =>
-                        m.group === group &&
+                        m.editable &&
+                        m.page === group.split(" / ")[0] &&
+                        (search || m.group === group) &&
                         (!search ||
                           (m.label + " " + content.texts[id])
                             .toLowerCase()
@@ -734,7 +860,7 @@ function Admin() {
                         hint={
                           m.value.includes("{{price:")
                             ? "Вставка {{price:…}} подставляет актуальную цену. Сохраните её в тексте."
-                            : undefined
+                            : m.help || (search ? m.block : undefined)
                         }
                         onChange={(v) =>
                           changeContent((c) => {
@@ -746,11 +872,65 @@ function Admin() {
                 </div>
               </>
             )}
+            {section === "settings" && seo && (
+              <section className="panel fields-panel">
+                <p>
+                  Выберите страницу. Пустое поле использует автоматический
+                  вариант. Title и Description не меняют видимый заголовок H1.
+                  Новостные SEO-поля находятся в редакторе конкретной новости.
+                </p>
+                <label className="field">
+                  <span>Страница и адрес</span>
+                  <select
+                    value={seoPath}
+                    onChange={(e) => setSeoPath(e.target.value)}
+                  >
+                    {pageRoutes.map((r) => (
+                      <option key={r.path} value={r.path}>
+                        {r.label} — {r.path}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  <a href={seoPath} target="_blank" rel="noreferrer">
+                    Открыть страницу {seoPath}
+                  </a>
+                </p>
+                {(["title", "description"] as const).map((field) => (
+                  <Field
+                    key={seoPath + field}
+                    label={
+                      field === "title"
+                        ? "SEO Title — тег <title>"
+                        : "SEO Description — метаописание"
+                    }
+                    value={seo[seoPath]?.[field] || ""}
+                    rows={field === "title" ? 2 : 4}
+                    hint={
+                      "Автоматически: " +
+                      (pageRoutes.find((r) => r.path === seoPath)?.[field] ||
+                        "") +
+                      " · Введено символов: " +
+                      (seo[seoPath]?.[field].length || 0)
+                    }
+                    onChange={(v) => {
+                      setError("");
+                      setSeo((current) => ({
+                        ...current!,
+                        [seoPath]: { ...current![seoPath], [field]: v },
+                      }));
+                    }}
+                  />
+                ))}
+              </section>
+            )}
             {section === "prices" && (
               <>
                 <p className="section-intro">
                   Стоимость работ в рублях. Изменения применятся к прайсу,
-                  карточкам и калькулятору одновременно.
+                  карточкам и калькулятору одновременно. Целые суммы от 0 до 100
+                  000 000 ₽. Можно вставлять числа с пробелами, например 3 150.
                 </p>
                 <section className="panel price-table">
                   <div className="table-heading">
@@ -771,19 +951,13 @@ function Admin() {
                           })
                         }
                       />
-                      <label className="sr-only" htmlFor={"price-" + id}>
-                        Стоимость: {work.name}
-                      </label>
-                      <input
-                        id={"price-" + id}
-                        type="number"
-                        min="0"
-                        max="100000000"
-                        step="1"
+                      <PriceInput
+                        id={id}
+                        name={work.name}
                         value={work.price}
-                        onChange={(e) =>
+                        onChange={(price) =>
                           changeContent((c) => {
-                            c.prices[id].price = Number(e.target.value);
+                            c.prices[id].price = price;
                           })
                         }
                       />
@@ -978,28 +1152,63 @@ function Admin() {
                   {news && (
                     <section className="panel news-editor">
                       <Field
+                        label="SEO Title новости"
+                        value={news.seoTitle || ""}
+                        hint="Пустое поле — название новости"
+                        onChange={(v) =>
+                          changeNews((n) => {
+                            n.seoTitle = v;
+                          })
+                        }
+                      />
+                      <Field
+                        label="SEO Description новости"
+                        value={news.seoDescription || ""}
+                        hint="Пустое поле — начало текста новости"
+                        onChange={(v) =>
+                          changeNews((n) => {
+                            n.seoDescription = v;
+                          })
+                        }
+                      />
+                      <Field
                         label="Заголовок"
                         value={news.title}
                         required
                         onChange={(v) =>
                           changeNews((n) => {
-                            if (!n.slug || n.slug === slugify(n.title))
+                            if (
+                              !newsDoc?.published &&
+                              (!n.slug || n.slug === slugify(n.title))
+                            )
                               n.slug = slugify(v);
                             n.title = v;
                           })
                         }
                       />
-                      <Field
-                        label="Адрес новости"
-                        value={news.slug}
-                        required
-                        hint="Латинские буквы, цифры и дефисы. После публикации лучше не менять."
-                        onChange={(v) =>
-                          changeNews((n) => {
-                            n.slug = v;
-                          })
-                        }
-                      />
+                      <label className="field">
+                        <span>Ссылка на новость</span>
+                        <div className="news-link-input">
+                          <span>/news/</span>
+                          <input
+                            aria-label="Ссылка на новость"
+                            placeholder="Заполнится из заголовка"
+                            value={news.slug}
+                            required
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              changeNews((n) => {
+                                n.slug = value;
+                              });
+                            }}
+                          />
+                        </div>
+                        <small>
+                          {newsDoc?.published
+                            ? "Это ссылка, по которой читатели открывают статью. После публикации сохраните её, чтобы старые ссылки работали."
+                            : "Создаётся автоматически из заголовка. При желании можно изменить: латинские буквы, цифры и дефисы."}
+                        </small>
+                      </label>
                       <label className="field">
                         <span>Дата</span>
                         <input
@@ -1152,12 +1361,16 @@ function Admin() {
                   <strong>
                     {section === "news"
                       ? "Публикация новости"
-                      : "Публикация содержимого сайта"}
+                      : section === "settings"
+                        ? "Публикация SEO"
+                        : "Публикация содержимого сайта"}
                   </strong>
                   <small>
                     {section === "news"
                       ? "Публикуется только выбранная новость."
-                      : "Тексты, цены и фотографии публикуются вместе."}
+                      : section === "settings"
+                        ? "SEO публикуется отдельно от текстов и цен."
+                        : "Тексты, цены и фотографии публикуются вместе."}
                   </small>
                 </div>
                 <div className="publication-actions">
@@ -1168,7 +1381,10 @@ function Admin() {
                     <button
                       disabled={busy}
                       onClick={() => {
-                        if (section === "news") setNews(clone(newsDoc!.draft));
+                        if (section === "settings")
+                          setSeo(clone(seoDoc!.draft));
+                        else if (section === "news")
+                          setNews(clone(newsDoc!.draft));
                         else setContent(clone(contentDoc!.draft));
                         setError("");
                       }}

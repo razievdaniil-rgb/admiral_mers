@@ -122,9 +122,9 @@ function sessionBoot(): void {
     $now = time();
     if (isset($_SESSION['admin']) && ($now-($_SESSION['last']??0)>1800 || $now-($_SESSION['since']??0)>28800)) unset($_SESSION['admin']);
     if (isset($_SESSION['admin'])) {
-        $admin = query('SELECT generation FROM admins WHERE id=1')->fetch();
+        $admin = query('SELECT id,username,generation,role FROM admins WHERE id=?', [$_SESSION['userId'] ?? 1])->fetch();
         if (!$admin || $admin['generation'] !== $_SESSION['generation']) unset($_SESSION['admin']);
-        else $_SESSION['last'] = $now;
+        else { $_SESSION['last'] = $now; $_SESSION['userId'] = (int)$admin['id']; $_SESSION['role'] = $admin['role']; $_SESSION['username'] = $admin['username']; }
     }
 }
 function csrf(): void {
@@ -133,6 +133,7 @@ function csrf(): void {
     if ($origin !== '' && $origin !== rtrim(config()['origin'],'/')) fail(403, 'Недопустимый источник запроса.');
 }
 require_once __DIR__.'/seo.php';
+require_once __DIR__.'/accounting.php';
 function document(string $id): array {
     $row = query('SELECT * FROM documents WHERE id=?',[$id])->fetch();
     if (!$row) fail(404, 'Запись не найдена.');
@@ -214,12 +215,12 @@ function api(): never {
     if($path==='/api/seo' && $method==='GET')send(publishedSeo());
     sessionBoot();
     if($method!=='GET')csrf();
-    if($path==='/api/session' && $method==='GET')send(['authenticated'=>isset($_SESSION['admin']),'csrf'=>$_SESSION['csrf']]);
+    if($path==='/api/session' && $method==='GET')send(['authenticated'=>isset($_SESSION['admin']),'csrf'=>$_SESSION['csrf'],'role'=>isset($_SESSION['admin'])?$_SESSION['role']:null,'username'=>isset($_SESSION['admin'])?$_SESSION['username']:null]);
     if($path==='/api/login' && $method==='POST'){
         $body=input();$ip=hash('sha256',$_SERVER['REMOTE_ADDR']??'unknown');$now=time();
         $attempt=query('SELECT * FROM login_attempts WHERE id=?',[$ip])->fetch();
         if($attempt && (int)$attempt['expires']>$now && (int)$attempt['attempts']>=6)fail(429,'Слишком много попыток. Попробуйте через 15 минут.');
-        $admin=query('SELECT * FROM admins WHERE id=1')->fetch();
+        $admin=query('SELECT * FROM admins WHERE username=?',[stringValue($body['username']??'',200)])->fetch();
         $valid=password_verify(stringValue($body['password']??'',500),$admin['password']??'$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy');
         if(!$admin||!$valid||!hash_equals($admin['username'],stringValue($body['username']??'',200))){
             if(!$attempt){try{query('INSERT INTO login_attempts(id,attempts,expires) VALUES(?,1,?)',[$ip,$now+900]);}catch(PDOException){query('UPDATE login_attempts SET attempts=attempts+1 WHERE id=?',[$ip]);}}
@@ -228,10 +229,15 @@ function api(): never {
             fail(401,'Неверный логин или пароль.');
         }
         query('DELETE FROM login_attempts WHERE id=?',[$ip]);session_regenerate_id(true);
-        $_SESSION=['admin'=>true,'generation'=>$admin['generation'],'csrf'=>bin2hex(random_bytes(32)),'since'=>$now,'last'=>$now];send(['csrf'=>$_SESSION['csrf'],'authenticated'=>true]);
+        $_SESSION=['admin'=>true,'userId'=>(int)$admin['id'],'role'=>$admin['role'],'username'=>$admin['username'],'generation'=>$admin['generation'],'csrf'=>bin2hex(random_bytes(32)),'since'=>$now,'last'=>$now];send(['csrf'=>$_SESSION['csrf'],'authenticated'=>true,'role'=>$admin['role'],'username'=>$admin['username']]);
     }
     if(!isset($_SESSION['admin']))fail(401,'Войдите в админку.');
     if($path==='/api/logout' && $method==='POST'){$_SESSION=[];session_destroy();send(['ok'=>true]);}
+    if(str_starts_with($path,'/api/accounting')) {
+        requireRole(['superadmin','accountant']);
+        accountingApi($path,$method);
+    }
+    requireRole(['superadmin','admin']);
     if($path==='/api/manifest' && $method==='GET')send(seed()['manifest']);
     if($path==='/api/preview' && $method==='GET'){
         $entity=$_GET['entity']??'content';if(!in_array($entity,['content','seo'],true)&&!preg_match('/^news:[a-f0-9]{32}$/D',$entity))fail(404,'Запись не найдена.');

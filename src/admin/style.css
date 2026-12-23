@@ -10,6 +10,45 @@
   --blue: #316c91;
   --surface: #fff;
 }
+.accounting-nav { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; }
+.accounting-nav > p { padding: 0 14px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.accounting-nav button { width: 100%; }
+.accounting { min-width: 0; }
+.accounting-period { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.accounting-period .field { flex: 1 1 160px; margin: 0; max-width: 240px; }
+.accounting-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.accounting-summary .panel { padding: 20px; }
+.accounting-summary p { color: var(--muted); margin: 0 0 10px; }
+.accounting-summary strong { font-size: clamp(17px,2vw,27px); overflow-wrap: anywhere; }
+.accounting-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 16px 0; }
+.accounting-heading h2 { margin: 0; }
+.accounting-editor fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.accounting-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.accounting-fields .field { margin: 0; }
+.accounting-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.accounting-editor .accounting-actions { margin-top: 16px; }
+.accounting .accounting-table-wrap { padding: 0; max-width: 100%; overflow: auto; }
+.accounting-table { border-collapse: collapse; width: 100%; min-width: 660px; text-align: left; }
+.accounting-table.orders { min-width: 1550px; }
+.accounting-table caption { text-align: left; color: var(--muted); padding: 16px 20px; }
+.accounting-table th, .accounting-table td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.accounting-table th { font-size: 12px; color: var(--muted); background: #f7f9fa; }
+.accounting-table td { overflow-wrap: anywhere; max-width: 300px; }
+.accounting-table td:first-child { white-space: nowrap; }
+.accounting-table.orders td:nth-child(2) { min-width: 180px; }
+.accounting-table td .accounting-actions { min-width: 190px; flex-wrap: nowrap; }
+.accounting-table td.money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.accounting-table tfoot td, .accounting-table tfoot th { background: #edf3f7; font-weight: 650; }
+.accounting .negative { color: #b13226; }
+.accounting-confirm { width: min(520px,calc(100vw - 32px)); color: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.accounting-confirm::backdrop { background: #10232e99; }
+@media(max-width: 900px) { .accounting-fields { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 600px) {
+  .accounting-summary, .accounting-fields { grid-template-columns: 1fr; }
+  .accounting-heading { align-items: start; flex-direction: column; }
+  .sidebar nav .accounting-nav { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 8px; }
+  .accounting-nav > p { grid-column: 1 / -1; margin: 4px 0; color: #acc0ce; }
+}
 * {
   box-sizing: border-box;
 }
@@ -288,9 +327,21 @@ label {
 .price-row:last-child {
   border: 0;
 }
-.price-row input:last-child {
+.price-input input {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.price-input {
+  min-width: 0;
+}
+.price-input input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+.price-input small {
+  display: block;
+  color: #b42318;
+  margin-top: 8px;
+  line-height: 1.4;
 }
 .panel-heading {
   display: flex;
@@ -821,4 +872,55 @@ label {
 .confirm-dialog .row-actions {
   justify-content: end;
   margin-top: 24px;
+}
+.page-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.page-picker button {
+  background: #fff;
+  font-size: 13px;
+}
+.page-picker button.selected {
+  background: #dceaf3;
+  border-color: #76a0bb;
+  color: #173549;
+  box-shadow: inset 0 -2px #316c91;
+}
+.news-link-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.news-link-input > span {
+  color: #536b80;
+  font-weight: 400;
+}
+.news-link-input > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.fields-panel:empty::after {
+  content: "В этом блоке нет полей. Выберите другой блок или измените поиск.";
+  color: #607482;
+  padding: 16px;
+}
+@media (max-width: 700px) {
+  .sidebar nav {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .sidebar nav button {
+    font-size: 10px;
+  }
+  .page-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .page-picker button {
+    font-size: 12px;
+  }
 }
