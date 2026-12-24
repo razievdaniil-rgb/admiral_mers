@@ -29,7 +29,7 @@
 .accounting-editor .accounting-actions { margin-top: 16px; }
 .accounting .accounting-table-wrap { padding: 0; max-width: 100%; overflow: auto; }
 .accounting-table { border-collapse: collapse; width: 100%; min-width: 660px; text-align: left; }
-.accounting-table.orders { min-width: 2210px; }
+.accounting-table.orders { min-width: 2050px; }
 .accounting-table caption { text-align: left; color: var(--muted); padding: 16px 20px; }
 .accounting-table th, .accounting-table td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .accounting-table th { font-size: 12px; color: var(--muted); background: #f7f9fa; }

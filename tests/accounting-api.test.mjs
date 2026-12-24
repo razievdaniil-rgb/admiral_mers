@@ -80,8 +80,9 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     const legacyPath='accounting?to=2024-12-31';
     const old=(await owner(legacyPath)).orders[0];
     assert.deepEqual([old.name,old.plate,old.payment,old.order_number,old.profit,old.revision],['Ремонт ЗН 88','А123АА777',null,null,99099,7]);
-    const oldEdit={name:'Ремонт',date:old.date,plate:old.plate,revision:7,amount:'1000,99',payment:'',order_number:''};
+    const oldEdit={date:old.date,revision:7,amount:'1000,99',payment:'',order_number:''};
     const edited=await accountant('accounting/orders/'+old.id,oldEdit);
+    assert.equal(edited.name,old.name);
     assert.deepEqual([edited.payment,edited.order_number,edited.profit,edited.plate],[null,null,99099,old.plate]);
     const paymentPath='accounting?from=2027-01-01&to=2027-01-31';
     const base={date:'2027-01-01',name:'ТО',plate:'М001КА',order_number:'0012',amount:'100,50',labor:'',service_km:'1,02',drivers:'2,03',commission:0,tax:0,profit:0};
@@ -120,8 +121,14 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     assert.equal((await owner('accounting?from=2026-03-31&to=2026-03-31')).orders.length, 1);
     for (const amount of ['-1','1.001','1e4','1000000000',true,null,0.1,'NaN']) await accountant('accounting/orders', { ...input, amount }, 422);
     for (const date of ['2026-02-29','2026-13-01','0000-01-01','bad']) await accountant('accounting/orders', { ...input, date }, 422);
-    await accountant('accounting/orders', { ...input, name:' ' }, 422);
-    await accountant('accounting/orders', { ...input, plate:'' }, 422);
+    for (const [amount, expected] of [['1 200,50 ₽',120050],['1,200.50',120050],['1.200,50',120050],['25,',2500],[',5',50],['0р',0]]) {
+      const minimal={date:'2028-04-04',payment:'cash',order_number:'42',amount};
+      const saved=await accountant('accounting/orders',minimal,201);
+      assert.deepEqual([saved.name,saved.plate,saved.profit],['','',expected]);
+      const preview=previewOrder({...minimal,labor:'',parts:'0р',warehouse:'',managers:'',service_km:'',drivers:''});
+      assert.equal(preview.profit,expected);
+      await accountant('accounting/orders/'+saved.id,{action:'delete',revision:saved.revision});
+    }
     await accountant('accounting/expenses', { date:input.date, description:'', amount:'0' }, 422);
     await accountant('accounting/orders/'+first.id, { ...input, revision: first.revision, amount:'11000.10' });
     await accountant('accounting/orders/'+first.id, { ...input, revision:first.revision }, 409);

@@ -17,8 +17,11 @@ function accountingDate(mixed $value): string {
 function accountingMoney(mixed $value): int {
     if (is_int($value)) $value = (string)$value;
     if (!is_string($value)) fail(422, 'Сумма должна быть неотрицательным числом рублей, до двух знаков после запятой.');
-    $value = str_replace([" ", "\u{00a0}", "\u{202f}", ','], ['', '', '', '.'], trim($value));
-    if (!preg_match('/^([0-9]{1,9})(?:\.([0-9]{1,2}))?$/D', $value, $m)) fail(422, 'Сумма: от 0 до 999 999 999,99 ₽, до двух знаков после запятой.');
+    $value = preg_replace('/(?:₽|руб\.?|р\.?)$/iu', '', preg_replace('/[\s\x{feff}]/u', '', $value));
+    if (preg_match('/^\d{1,3}(,\d{3})+\.\d{1,2}$/D', $value)) $value = str_replace(',', '', $value);
+    if (preg_match('/^\d{1,3}(\.\d{3})+,\d{1,2}$/D', $value)) $value = str_replace('.', '', $value);
+    $value = preg_replace('/^\.(?=\d)/', '0.', str_replace(',', '.', $value));
+    if (!preg_match('/^([0-9]{1,9})(?:\.([0-9]{0,2}))?$/D', $value, $m)) fail(422, 'Сумма: от 0 до 999 999 999,99 ₽, до двух знаков после запятой.');
     return (int)$m[1] * 100 + (int)str_pad($m[2] ?? '', 2, '0');
 }
 
@@ -106,8 +109,9 @@ function accountingApi(string $path, string $method): never {
         $values = ['date'=>accountingDate($body['date'] ?? null)];
         if ($order) {
             $values += orderDetails($body, $id);
-            $values['name'] = trim(stringValue($body['name'] ?? null,250,true));
-            $values['plate'] = trim(stringValue($body['plate'] ?? null,40,true));
+            // Keep historical titles intact when the editor omits the field.
+            if (!$id) $values['name'] = trim(stringValue($body['name'] ?? '',250));
+            if (!$id || array_key_exists('plate', $body)) $values['plate'] = trim(stringValue($body['plate'] ?? '',40));
         } else $values['description'] = trim(stringValue($body['description'] ?? null,500,true));
         $values['amount'] = accountingMoney($body['amount'] ?? null);
         if ($id) {

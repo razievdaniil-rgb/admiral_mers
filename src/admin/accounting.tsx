@@ -33,7 +33,6 @@ type Row = {
   id: string;
   revision: number;
   date: string;
-  name?: string;
   plate?: string;
   description?: string;
   amount: number;
@@ -54,7 +53,6 @@ type Editor = {
   id?: string;
   revision?: number;
   date: string;
-  name: string;
   plate: string;
   description: string;
 } & Record<MoneyField, string>;
@@ -79,11 +77,13 @@ export function rubles(value: number) {
   return `${n < 0n ? "−" : ""}${new Intl.NumberFormat("ru-RU").format(absolute / 100n)},${String(absolute % 100n).padStart(2, "0")} ₽`;
 }
 function previewMoney(value: string) {
-  const clean = value
-    .trim()
-    .replace(/[\s\u00a0\u202f]/g, "")
-    .replace(",", ".");
-  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(clean);
+  let clean = value.replace(/\s/g, "").replace(/(?:₽|руб\.?|р\.?)$/i, "");
+  if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(clean))
+    clean = clean.replaceAll(",", "");
+  if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(clean))
+    clean = clean.replaceAll(".", "");
+  clean = clean.replace(",", ".").replace(/^\.(?=\d)/, "0.");
+  const m = /^(\d{1,9})(?:\.(\d{0,2}))?$/.exec(clean);
   return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null;
 }
 
@@ -167,7 +167,6 @@ export function Accounting({
       id: row?.id,
       revision: row?.revision,
       date: row?.date || localDate(),
-      name: row?.name || "",
       plate: row?.plate || "",
       description: row?.description || "",
       order_number: row?.order_number ?? "",
@@ -403,18 +402,15 @@ export function Accounting({
                 </>
               )}
               {(order
-                ? [
-                    ["name", "Название заказ-наряда", 250],
-                    ["plate", "Госномер автомобиля", 40],
-                  ]
+                ? [["plate", "Госномер автомобиля (необязательно)", 40]]
                 : [["description", "За что расход", 500]]
               ).map(([key, label, max]) => (
                 <label className="field" key={key}>
                   <span>{label}</span>
                   <input
-                    required
+                    required={!order}
                     maxLength={Number(max)}
-                    value={editor[key as "name" | "plate" | "description"]}
+                    value={editor[key as "plate" | "description"]}
                     onChange={(e) =>
                       setEditor({ ...editor, [key]: e.target.value })
                     }
@@ -422,24 +418,35 @@ export function Accounting({
                 </label>
               ))}
               {(order ? moneyFields : (["amount"] as MoneyField[])).map(
-                (field) => (
-                  <label className="field" key={field}>
-                    <span>
-                      {order ? moneyLabels[field] : "Сумма расхода"}, ₽
-                    </span>
-                    <input
-                      required={field === "amount"}
-                      placeholder={
-                        field === "amount" ? "Введите сумму" : "0,00"
-                      }
-                      inputMode="decimal"
-                      value={editor[field]}
-                      onChange={(e) =>
-                        setEditor({ ...editor, [field]: e.target.value })
-                      }
-                    />
-                  </label>
-                ),
+                (field) => {
+                  const invalid =
+                    !!editor[field].trim() &&
+                    previewMoney(editor[field]) === null;
+                  return (
+                    <label className="field" key={field}>
+                      <span>
+                        {order ? moneyLabels[field] : "Сумма расхода"}, ₽
+                      </span>
+                      <input
+                        required={field === "amount"}
+                        placeholder={
+                          field === "amount" ? "Введите сумму" : "0,00"
+                        }
+                        inputMode="decimal"
+                        aria-invalid={invalid}
+                        value={editor[field]}
+                        onChange={(e) =>
+                          setEditor({ ...editor, [field]: e.target.value })
+                        }
+                      />
+                      {invalid && (
+                        <small role="alert" className="negative">
+                          Введите от 0 до 999 999 999,99 ₽. Например, 12 500,50.
+                        </small>
+                      )}
+                    </label>
+                  );
+                },
               )}
             </div>
             {order && (
@@ -471,8 +478,8 @@ export function Accounting({
               </div>
             )}
             <small>
-              Суммы в рублях, от 0 до 999 999 999,99. Допускаются копейки через
-              запятую или точку. Сохранение сразу обновляет бухгалтерию.
+              {order && "Пустые поля расходов считаются нулём. "}Копейки можно
+              вводить через запятую или точку.
             </small>
             <div className="accounting-actions">
               <button className="primary" disabled={busy || profit === null}>
@@ -505,7 +512,6 @@ export function Accounting({
                 {order ? (
                   <>
                     <th scope="col">Номер</th>
-                    <th scope="col">Название заказ-наряда</th>
                     <th scope="col">Госномер автомобиля</th>
                     <th scope="col">Оплата</th>
                   </>
@@ -536,7 +542,6 @@ export function Accounting({
                       <td>
                         {row.order_number ? "З/Н " + row.order_number : "—"}
                       </td>
-                      <td>{row.name}</td>
                       <td>{row.plate}</td>
                       <td>
                         {row.payment ? paymentLabels[row.payment] : "Не указан"}
@@ -582,7 +587,7 @@ export function Accounting({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={order ? 7 + orderColumns.length : 4}>
+                  <td colSpan={order ? 6 + orderColumns.length : 4}>
                     За выбранный период записей нет.
                   </td>
                 </tr>
@@ -590,7 +595,7 @@ export function Accounting({
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" colSpan={order ? 5 : 2}>
+                <th scope="row" colSpan={order ? 4 : 2}>
                   Итого за период
                 </th>
                 {(order ? orderColumns : (["amount"] as MoneyField[])).map(
@@ -626,7 +631,8 @@ export function Accounting({
           <h2 id="accounting-delete-title">Удалить запись?</h2>
           <p>
             {deleting.order_number && "З/Н " + deleting.order_number + " · "}
-            {deleting.name || deleting.description} · {rubles(deleting.amount)}
+            {deleting.plate || deleting.description || deleting.date} ·{" "}
+            {rubles(deleting.amount)}
           </p>
           <p>Запись будет удалена, итоги пересчитаются.</p>
           {error && (
