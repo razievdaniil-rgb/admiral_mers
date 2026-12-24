@@ -1,3 +1,6 @@
+import { installAnalytics, trackPage } from "./analytics";
+import { canonicalPath, internalPath, applySeo, type SeoData } from "./routes";
+import { text, imageAlt } from "./cms";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -57,8 +60,16 @@ import "./contact-controls.css";
 import "./comfort-gallery.css";
 import "./interaction-polish.css";
 import "./visual-consistency.css";
+import { NewsFeed, NewsPage } from "./news";
+import { BusinessFooter, LegalPage, legalTitles } from "./legal";
+import {
+  MapPermission,
+  PrivacyControls,
+  usePrivacyPreference,
+} from "./privacy-controls";
 
 gsap.registerPlugin(ScrollTrigger);
+installAnalytics();
 type Booking = { service?: string; model?: string; branch?: string };
 const icons = {
   scan: ScanLine,
@@ -72,34 +83,39 @@ const icons = {
   snowflake: Snowflake,
 };
 const nav = [
-  ["/", "Главная"],
-  ["/services", "Услуги"],
-  ["/about", "О нас"],
-  ["/contacts", "Контакты"],
+  ["/", text("main.13b4088f2f", "Главная")],
+  ["/services", text("main.fb4a379d44", "Услуги")],
+  ["/about", text("main.6eac02c2ab", "О нас")],
+  ["/contacts", text("main.ed823ec32c", "Контакты")],
+  ["/news", text("news.nav", "Новости")],
 ];
 
 function Logo({ since: _since = false }: { since?: boolean }) {
   return (
     <a
-      href="#/"
+      href={canonicalPath("/")}
       className="logo"
-      aria-label="Адмирал — ремонт и обслуживание Mercedes-Benz с 1999 года. На главную"
+      aria-label={text(
+        "main.016562d2d3",
+        "Адмирал — ремонт и обслуживание Mercedes-Benz с 1999 года. На главную",
+      )}
     >
       <img
         src={assetUrl("media/admiral-wordmark.svg")}
         width="223"
         height="22"
-        alt="Адмирал"
+        alt={text("main.74bb05d20f", "Адмирал")}
       />
       <span className="logo-descriptor">
-        Ремонт и обслуживание Mercedes-Benz
-        <br />с 1999 года
+        {text("main.aabe8732aa", "Ремонт и обслуживание Mercedes-Benz")}
+        <br />
+        {text("main.b553e6af4f", "с 1999 года")}
       </span>
     </a>
   );
 }
 function BookButton({
-  children = "Написать в Telegram",
+  children = text("main.cceba0e36b", "Написать в Telegram"),
   booking,
   className = "",
 }: {
@@ -141,7 +157,7 @@ function Image({
     <img
       className={className}
       src={assetUrl(src)}
-      alt={alt}
+      alt={imageAlt(src, alt)}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       fetchPriority={eager ? "high" : "auto"}
@@ -206,11 +222,14 @@ function Header({ route }: { route: string }) {
     <header className="header">
       <div className="header-inner container">
         <Logo since />
-        <nav className="desktop-nav" aria-label="Основная навигация">
+        <nav
+          className="desktop-nav"
+          aria-label={text("main.67d9df3bfa", "Основная навигация")}
+        >
           {nav.map(([path, label]) => (
             <a
               key={path}
-              href={`#${path}`}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
               aria-current={
                 (path === "/" ? route === "/" : route.startsWith(path))
                   ? "page"
@@ -222,13 +241,13 @@ function Header({ route }: { route: string }) {
           ))}
         </nav>
         <a className="header-phone" href={telephone}>
-          <span>Ежедневно · 09:00–20:00</span>
+          <span>{text("main.e56b47d284", "Ежедневно · 09:00–20:00")}</span>
           {phone}
         </a>
         <a
           className="mobile-call"
           href={telephone}
-          aria-label="Позвонить в Адмирал"
+          aria-label={text("main.77a37eb9ac", "Позвонить в Адмирал")}
         >
           <Phone size={19} />
         </a>
@@ -238,7 +257,11 @@ function Header({ route }: { route: string }) {
         <button
           ref={toggle}
           className="icon-button menu-toggle"
-          aria-label={open ? "Закрыть меню" : "Открыть меню"}
+          aria-label={
+            open
+              ? text("main.37353e9f8e", "Закрыть меню")
+              : text("main.a78a64d5ca", "Открыть меню")
+          }
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpen(!open)}
@@ -250,18 +273,30 @@ function Header({ route }: { route: string }) {
         <nav
           id="mobile-menu"
           className="mobile-menu"
-          aria-label="Мобильная навигация"
+          aria-label={text("main.798f2ac257", "Мобильная навигация")}
         >
           {nav.map(([path, label]) => (
-            <a key={path} href={`#${path}`} onClick={() => setOpen(false)}>
+            <a
+              key={path}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
+              onClick={() => setOpen(false)}
+            >
               {label}
             </a>
           ))}
-          <a href="#/maintenance-cost" onClick={() => setOpen(false)}>
-            Рассчитать ТО
+          <a
+            href={canonicalPath("/maintenance-cost")}
+            onClick={() => setOpen(false)}
+          >
+            {text("main.5da237693b", "Рассчитать ТО")}
           </a>
           <ContactLinks compact />
-          <p>Ремонт и обслуживание Mercedes-Benz с 1999 года.</p>
+          <p>
+            {text(
+              "main.7bf6d2e213",
+              "Ремонт и обслуживание Mercedes-Benz с 1999 года.",
+            )}
+          </p>
         </nav>
       )}
     </header>
@@ -272,9 +307,12 @@ function Footer() {
     <footer className="footer container">
       <div className="footer-top">
         <Logo />
-        <nav aria-label="Навигация в подвале">
+        <nav aria-label={text("main.9467ff7ac5", "Навигация в подвале")}>
           {nav.map(([path, label]) => (
-            <a key={path} href={`#${path}`}>
+            <a
+              key={path}
+              href={path === "/news" ? "/news" : canonicalPath(path)}
+            >
               {label}
             </a>
           ))}
@@ -282,10 +320,21 @@ function Footer() {
         <a href={telephone}>{phone}</a>
       </div>
       <ContactLinks />
+      <BusinessFooter />
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} ТехЦентр Адмирал</span>
-        <span>Независимый специализированный сервис Mercedes-Benz</span>
-        <a href="#/privacy">О персональных данных</a>
+        <span>
+          © {new Date().getFullYear()}{" "}
+          {text("main.db6b1352e5", " ТехЦентр Адмирал")}
+        </span>
+        <span>
+          {text(
+            "main.2da680724b",
+            "Независимый специализированный сервис Mercedes-Benz",
+          )}
+        </span>
+        <a href={canonicalPath("/privacy")}>
+          {text("main.3dd993106e", "О персональных данных")}
+        </a>
       </div>
     </footer>
   );
@@ -302,7 +351,7 @@ function Intro({
   return (
     <section className="page-intro container">
       <div className="breadcrumbs">
-        <a href="#/">Главная</a>
+        <a href={canonicalPath("/")}>{text("main.db2c44ae61", "Главная")}</a>
         <span>/</span>
         <span>{eyebrow}</span>
       </div>
@@ -315,16 +364,17 @@ function Intro({
 function CTA() {
   return (
     <section className="cta-section container" data-reveal>
-      <Eyebrow>Обсудим Ваш автомобиль</Eyebrow>
+      <Eyebrow>{text("main.c08a1a2684", "Обсудим Ваш автомобиль")}</Eyebrow>
       <h2>
-        Ваш Мерседес —<br />
-        <span>наша ответственность</span>
+        {text("main.16d0382287", "Ваш Мерседес —")}
+        <br />
+        <span>{text("main.fcd4e25bb2", "наша ответственность")}</span>
       </h2>
       <div className="cta-bottom">
         <p>
-          Расскажите, что беспокоит автомобиль.
+          {text("main.f83911c5da", "Расскажите, что беспокоит автомобиль.")}
           <br />
-          Вместе определим следующий шаг.
+          {text("main.d755e62154", "Вместе определим следующий шаг.")}
         </p>
         <ContactLinks compact />
       </div>
@@ -344,13 +394,13 @@ function BranchCards() {
           </div>
           <p className="eyebrow">{b.label}</p>
           <h3>{b.name}</h3>
-          <p>{b.address.replace("Москва, ", "")}</p>
+          <p>{b.address.replace(text("main.ed5154e169", "Москва, "), "")}</p>
           <div className="branch-actions">
             <a href={mapLink(b.address)} target="_blank" rel="noreferrer">
-              Маршрут
+              {text("main.63adeada66", "Маршрут")}
             </a>
             <BookButton booking={{ branch: b.id }} className="text-button">
-              Записаться
+              {text("main.adfcd2dc82", "Записаться")}
             </BookButton>
           </div>
         </article>
@@ -413,16 +463,16 @@ function Catalog() {
 }
 function ServicesPage() {
   const shortcutLabels: Record<string, string> = {
-    maintenance: "ТО",
-    diagnostics: "Диагностика",
-    engine: "Двигатель",
-    transmission: "КПП и привод",
-    suspension: "Ходовая",
-    electrics: "Электрика",
-    body: "Кузов",
-    climate: "Климат-контроль",
-    retrofit: "Дооснащение",
-    detailing: "Детейлинг",
+    maintenance: text("main.374b36513e", "ТО"),
+    diagnostics: text("main.db18d8ca11", "Диагностика"),
+    engine: text("main.685449ce01", "Двигатель"),
+    transmission: text("main.85d9b36d61", "КПП и привод"),
+    suspension: text("main.3523d49f10", "Ходовая"),
+    electrics: text("main.744b839702", "Электрика"),
+    body: text("main.9419f662cc", "Кузов"),
+    climate: text("main.c50d6df0a0", "Климат-контроль"),
+    retrofit: text("main.f970895d9e", "Дооснащение"),
+    detailing: text("main.cd9d4710b0", "Детейлинг"),
   };
   const catalog = useRef<HTMLElement>(null);
   const showCatalog = () => {
@@ -433,13 +483,16 @@ function ServicesPage() {
   return (
     <>
       <Intro
-        eyebrow="Услуги"
-        title="Услуги для Вашего Mercedes"
-        description="ТО, диагностика, ремонт агрегатов, кузов, климат-контроль и детейлинг. Найдите нужную работу или свяжитесь с нами напрямую."
+        eyebrow={text("main.6f44067acf", "Услуги")}
+        title={text("main.ba97db3b10", "Услуги для Вашего Mercedes")}
+        description={text(
+          "main.d0c72868aa",
+          "ТО, диагностика, ремонт агрегатов, кузов, климат-контроль и детейлинг. Найдите нужную работу или свяжитесь с нами напрямую.",
+        )}
       />
       <nav
         className="container service-shortcuts"
-        aria-label="Быстрый выбор направления"
+        aria-label={text("main.ae2f4d68fe", "Быстрый выбор направления")}
       >
         <button
           className="catalog-shortcut"
@@ -447,11 +500,11 @@ function ServicesPage() {
           aria-controls="mercedes-catalog"
         >
           <CarFront size={17} />
-          Выбрать Mercedes
+          {text("main.b0c87d71de", "Выбрать Mercedes")}
         </button>
         {allServices.map((s) => (
           <a
-            href={`#/services/${s.id}`}
+            href={canonicalPath(`/services/${s.id}`)}
             key={s.id}
             aria-label={s.short}
             title={s.short}
@@ -464,23 +517,31 @@ function ServicesPage() {
       <section className="container section direct-directions">
         <div className="price-section-heading">
           <div>
-            <p className="eyebrow">От ТО до кузовного ремонта</p>
-            <h2>Все направления</h2>
+            <p className="eyebrow">
+              {text("main.ec7e719b88", "От ТО до кузовного ремонта")}
+            </p>
+            <h2>{text("main.176ba6ef47", "Все направления")}</h2>
           </div>
         </div>
         <ServiceGrid />
       </section>
       <section className="container section supported-models">
-        <p className="eyebrow">Только Mercedes-Benz. Любого поколения.</p>
-        <h2>От W140 и SL до современных моделей</h2>
+        <p className="eyebrow">
+          {text("main.ac98873548", "Только Mercedes-Benz. Любого поколения.")}
+        </p>
+        <h2>
+          {text("main.fdddba02b7", "От W140 и SL до современных моделей")}
+        </h2>
         <p>
-          Обслуживаем и классические, и новые Mercedes-Benz. Если Вашего кузова
-          нет на витрине, это не ограничивает запись в сервис.
+          {text(
+            "main.5c035fd112",
+            "Обслуживаем и классические, и новые Mercedes-Benz. Если Вашего кузова нет на витрине, это не ограничивает запись в сервис.",
+          )}
         </p>
       </section>
       <section className="optional-catalog" ref={catalog} id="mercedes-catalog">
         <div className="container catalog-section-heading">
-          Модели Mercedes-Benz
+          {text("main.b7ccca6c9d", "Модели Mercedes-Benz")}
         </div>
         <Catalog />
       </section>
@@ -492,14 +553,14 @@ function FAQ({ items }: { items: [string, string][] }) {
   return (
     <section className="faq section container">
       <div data-reveal>
-        <Eyebrow>Перед визитом</Eyebrow>
+        <Eyebrow>{text("main.e230fbcc0f", "Перед визитом")}</Eyebrow>
         <h2>
-          Есть
+          {text("main.08d24d2a64", "Есть")}
           <br />
-          <span>вопросы?</span>
+          <span>{text("main.2f66461912", "вопросы?")}</span>
         </h2>
         <a href={telephone} className="text-link">
-          Обсудить с мастером
+          {text("main.a85b8ef2ea", "Обсудить с мастером")}
         </a>
       </div>
       <div className="faq-list">
@@ -521,11 +582,12 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
   const content = serviceContent[service.id];
   return (
     <>
-      <Intro
-        eyebrow="Услуги"
-        title={service.title}
-        description={service.intro}
-      />
+      <nav className="container breadcrumbs" aria-label="Хлебные крошки">
+        <a href="/">Главная</a>
+        <span> / </span>
+        <a href="/services/">Услуги</a>
+        <span> / {service.title}</span>
+      </nav>
       <section className="service-detail container">
         <div className="service-photo" data-reveal>
           <Image src={service.image} alt={service.imageAlt} eager />
@@ -545,23 +607,28 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
           )}
           <div className="service-detail-actions">
             <BookButton booking={{ service: service.id, model }}>
-              Обсудить{" "}
-              {service.id === "maintenance" ? "обслуживание" : "работы"}
+              {text("main.8f9e8700a9", "Обсудить")}{" "}
+              {service.id === "maintenance"
+                ? text("main.710835b51d", "обслуживание")
+                : text("main.9fcf466b74", "работы")}
             </BookButton>
             {service.id === "maintenance" && (
-              <a className="button secondary" href="#/maintenance-cost">
-                Рассчитать ТО
+              <a
+                className="button secondary"
+                href={canonicalPath("/maintenance-cost")}
+              >
+                {text("main.be7768e12d", "Рассчитать ТО")}
               </a>
             )}
             {service.id === "engine" && (
               <div className="service-related-links">
-                <a href="#/services/transmission">
-                  КПП, РКПП, раздатка и редукторы
+                <a href={canonicalPath("/services/transmission")}>
+                  {text("main.66e4b26a83", "КПП, РКПП, раздатка и редукторы")}
                 </a>
               </div>
             )}
           </div>
-          <Eyebrow>Что можем сделать</Eyebrow>
+          <Eyebrow>{text("main.cd43fbcf2e", "Что можем сделать")}</Eyebrow>
           <ul>
             {service.works.map((w) => (
               <li key={w}>
@@ -571,11 +638,14 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
             ))}
           </ul>
           <p>
-            Стоимость, сроки и объём работ согласуем после диагностики. Без
-            ремонта, о котором Вы не договаривались.
+            {text(
+              "main.67629d9e39",
+              "Стоимость, сроки и объём работ согласуем после диагностики. Без ремонта, о котором Вы не договаривались.",
+            )}
           </p>
-          <a className="back-link" href="#/services">
-            <ChevronLeft size={17} />К списку услуг
+          <a className="back-link" href={canonicalPath("/services")}>
+            <ChevronLeft size={17} />
+            {text("main.201b7ed6b0", "К списку услуг")}
           </a>
         </div>
       </section>
@@ -584,11 +654,11 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
       {content && (
         <section
           className="service-guidance container section"
-          aria-label="Подробнее об услуге"
+          aria-label={text("main.aa174c2dab", "Подробнее об услуге")}
         >
           <div data-reveal>
-            <Eyebrow>Когда обратиться</Eyebrow>
-            <h2>Знакомая ситуация?</h2>
+            <Eyebrow>{text("main.2c83d636c2", "Когда обратиться")}</Eyebrow>
+            <h2>{text("main.5c4473caac", "Знакомая ситуация?")}</h2>
             <ul className="service-symptoms">
               {content.symptoms.map((symptom, index) => (
                 <li key={symptom}>
@@ -599,35 +669,46 @@ function ServicePage({ service, model }: { service: Service; model: string }) {
             </ul>
           </div>
           <div className="service-guidance-copy" data-reveal>
-            <Eyebrow>От обращения к решению</Eyebrow>
-            <h2>Сначала разбираемся в задаче</h2>
+            <Eyebrow>
+              {text("main.10d02852df", "От обращения к решению")}
+            </Eyebrow>
+            <h2>{text("main.d35a6e3087", "Сначала разбираемся в задаче")}</h2>
             <p>{content.explanation}</p>
-            <h3>Перед визитом</h3>
+            <h3>{text("main.eb410a532a", "Перед визитом")}</h3>
             <p>{content.preparation}</p>
             <a className="text-link" href={telephone}>
-              Обсудить с техцентром
+              {text("main.611d13cd82", "Обсудить с техцентром")}
             </a>
           </div>
         </section>
       )}
       <section className="process container section">
-        <Eyebrow>Понятный порядок</Eyebrow>
+        <Eyebrow>{text("main.57f5d8e279", "Понятный порядок")}</Eyebrow>
         <div>
           {[
             [
               "01",
-              "Обсуждаем задачу",
-              "Уточняем модель, историю и Ваши наблюдения.",
+              text("main.c5c9f0cb03", "Обсуждаем задачу"),
+              text(
+                "main.8eba98f0d2",
+                "Уточняем модель, историю и Ваши наблюдения.",
+              ),
             ],
             [
               "02",
-              "Проверяем и согласуем",
-              "Определяем объём работ, обсуждаем стоимость и сроки.",
+              text("main.e092270550", "Проверяем и согласуем"),
+              text(
+                "main.ecd8ff751a",
+                "Определяем объём работ, обсуждаем стоимость и сроки.",
+              ),
             ],
             [
               "03",
-              "Выполняем работы",
-              "Работаем по согласованному перечню и проверяем результат.",
+              text("main.d19a2ed62a", "Выполняем работы"),
+              text(
+                "main.ed76eadd53",
+                "Работаем по согласованному перечню и проверяем результат.",
+              ),
             ],
           ].map(([n, t, d]) => (
             <article key={n} data-reveal>
@@ -647,9 +728,12 @@ function AboutPage() {
   return (
     <div className="figma-about">
       <Intro
-        eyebrow="О нас"
-        title="О НАС"
-        description="Профильный сервис Mercedes-Benz с 1999 года. Наш путь, команда и подход к работе."
+        eyebrow={text("main.913823f033", "О нас")}
+        title={text("main.935e655429", "О НАС")}
+        description={text(
+          "main.50ffc96e61",
+          "Профильный сервис Mercedes-Benz с 1999 года. Наш путь, команда и подход к работе.",
+        )}
       />
       <section className="container about-history-section">
         <Timeline />
@@ -657,7 +741,7 @@ function AboutPage() {
       <TeamSection />
       <section className="section principles container">
         <div className="figma-centered-heading">
-          <h2>НАШ ПОДХОД</h2>
+          <h2>{text("main.0652201f81", "НАШ ПОДХОД")}</h2>
         </div>
         <ApproachCards />
       </section>
@@ -666,6 +750,7 @@ function AboutPage() {
   );
 }
 function Map() {
+  const preference = usePrivacyPreference();
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -686,21 +771,25 @@ function Map() {
     .join("~");
   return (
     <div className="map-frame" ref={host}>
-      {visible && (
+      {visible && preference?.maps && (
         <iframe
-          title="Карта Яндекса: два техцентра Адмирал в Москве"
+          title={text(
+            "main.9c9457f79c",
+            "Карта Яндекса: два техцентра Адмирал в Москве",
+          )}
           src={`https://yandex.ru/map-widget/v1/?ll=37.569%2C55.795&z=11&pt=${encodeURIComponent(points)}`}
           loading="lazy"
           allowFullScreen
         />
       )}
+      {!preference?.maps && <MapPermission />}
       <a
         className="map-fallback"
         href={`https://yandex.ru/maps/?pt=${encodeURIComponent(points)}&z=11`}
         target="_blank"
         rel="noreferrer"
       >
-        Открыть обе точки в Яндекс Картах
+        {text("main.36593f5c7b", "Открыть обе точки в Яндекс Картах")}
       </a>
     </div>
   );
@@ -709,65 +798,92 @@ function ContactsPage() {
   return (
     <>
       <Intro
-        eyebrow="Контакты"
-        title="Два техцентра в Москве"
-        description="Выберите удобный техцентр. Перед визитом позвоните — поможем с записью и подскажем, как проехать."
+        eyebrow={text("main.dc80c8e5e1", "Контакты")}
+        title={text("main.ef10b76ed6", "Два техцентра в Москве")}
+        description={text(
+          "main.319980ebea",
+          "Выберите удобный техцентр. Перед визитом позвоните — поможем с записью и подскажем, как проехать.",
+        )}
       />
       <section className="container contact-section">
         <ContactLinks />
         <BranchCards />
         <Map />
         <p className="map-note">
-          Метки показывают адреса зданий. Схему въезда в ремзону уточните по
-          телефону.
+          {text(
+            "main.e25cf35ed8",
+            "Метки показывают адреса зданий. Схему въезда в ремзону уточните по телефону.",
+          )}
         </p>
       </section>
       <CTA />
     </>
   );
 }
-function Privacy() {
-  return (
-    <>
-      <Intro eyebrow="О персональных данных" title="Связь с техцентром" />
-      <section className="container legal-copy">
-        <p>
-          На сайте нет формы сбора заявок. Для общения Вы можете позвонить или
-          перейти в Telegram и WhatsApp. Переписка происходит в выбранном Вами
-          сервисе на его условиях.
-        </p>
-        <p>
-          Для записи позвоните по номеру <a href={telephone}>{phone}</a>.
-        </p>
-        <p>
-          В разделе контактов используется внешняя карта Яндекса. При её
-          загрузке браузер обращается к сервису Яндекса, где действуют его
-          условия обработки данных.
-        </p>
-        <a className="text-link" href="#/">
-          На главную
-          <ArrowRight size={18} />
-        </a>
-      </section>
-    </>
-  );
+function readRoute() {
+  return internalPath(location.pathname + location.search);
 }
 function App() {
-  const [route, setRoute] = useState(location.hash.slice(1) || "/");
+  const [route, setRoute] = useState(readRoute);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
-    const change = () => setRoute(location.hash.slice(1) || "/");
+    const change = () => {
+      if (location.hash.startsWith("#/"))
+        history.replaceState(null, "", canonicalPath(location.hash.slice(1)));
+      setRoute(readRoute());
+    };
+    const navigate = (event: MouseEvent) => {
+      const a = (event.target as Element)?.closest?.("a");
+      if (
+        !a ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        a.target ||
+        a.hasAttribute("download")
+      )
+        return;
+      const url = new URL(a.href, location.href);
+      if (
+        url.origin !== location.origin ||
+        url.hash ||
+        url.pathname.startsWith("/admin") ||
+        url.pathname.startsWith("/api")
+      )
+        return;
+      event.preventDefault();
+      history.pushState(null, "", canonicalPath(url.pathname + url.search));
+      change();
+    };
+    document.addEventListener("click", navigate);
     addEventListener("hashchange", change);
-    return () => removeEventListener("hashchange", change);
+    addEventListener("popstate", change);
+    return () => {
+      document.removeEventListener("click", navigate);
+      removeEventListener("hashchange", change);
+      removeEventListener("popstate", change);
+    };
   }, []);
   const path = route.split("?")[0];
   const model =
     new URLSearchParams(route.split("?")[1] || "").get("model") || "";
   const service = allServices.find((s) => path === `/services/${s.id}`);
   useEffect(() => {
-    document.title = `${service?.title || { "/": "Только Mercedes-Benz с 1999 года", "/services": "Услуги", "/maintenance-cost": "Рассчитать ТО", "/about": "О нас", "/contacts": "Контакты", "/privacy": "О персональных данных" }[path] || "Страница не найдена"} — ТехЦентр Адмирал`;
+    document.title = `${service?.title || { "/": text("main.71f97060bc", "Только Mercedes-Benz с 1999 года"), "/services": text("main.3098d3986d", "Услуги"), "/maintenance-cost": text("main.0319f71416", "Рассчитать ТО"), "/about": text("main.db09c18b43", "О нас"), "/contacts": text("main.a4ff4ad76e", "Контакты"), "/privacy": text("main.50841fcd1e", "О персональных данных") }[path] || text("main.9a9d812f67", "Страница не найдена")} — ТехЦентр Адмирал`;
+
     window.scrollTo({ top: 0, behavior: "instant" });
+    if (legalTitles[path])
+      document.title = `${legalTitles[path]} — ТехЦентр Адмирал`;
+    if (path === "/news") document.title = "Новости — ТехЦентр Адмирал";
+    applySeo(
+      location.pathname,
+      (window as Window & { admiralSeo?: SeoData }).admiralSeo || {},
+    );
+    if (!path.startsWith("/news/")) queueMicrotask(trackPage);
     if (!first.current) main.current?.focus({ preventScroll: true });
     first.current = false;
     if (
@@ -827,7 +943,7 @@ function App() {
           main.current?.focus();
         }}
       >
-        К содержимому
+        {text("main.15f603c2eb", "К содержимому")}
       </a>
       <Header route={path} />
       <main
@@ -847,20 +963,27 @@ function App() {
           <AboutPage />
         ) : path === "/contacts" ? (
           <ContactsPage />
-        ) : path === "/privacy" ? (
-          <Privacy />
+        ) : path === "/news" ? (
+          <NewsFeed />
+        ) : path.startsWith("/news/") ? (
+          <NewsPage slug={path.slice(6)} />
+        ) : legalTitles[path] ? (
+          <LegalPage path={path} />
         ) : service ? (
           <ServicePage service={service} model={model} />
         ) : (
           <>
             <Intro
               eyebrow="404"
-              title="Эта дорога ведёт обратно."
-              description="Страница не найдена. Откройте главную или раздел услуг."
+              title={text("main.184ae75b90", "Эта дорога ведёт обратно.")}
+              description={text(
+                "main.c06c6ede67",
+                "Страница не найдена. Откройте главную или раздел услуг.",
+              )}
             />
             <div className="container section">
-              <a className="button" href="#/">
-                На главную
+              <a className="button" href={canonicalPath("/")}>
+                {text("main.b8f5e7571b", "На главную")}
                 <ArrowRight />
               </a>
             </div>
@@ -868,6 +991,7 @@ function App() {
         )}
       </main>
       <Footer />
+      <PrivacyControls />
       <div className="mobile-contact-dock">
         <ContactLinks compact />
       </div>

@@ -1,3 +1,5 @@
+import { canonicalPath } from "./routes";
+import { text } from "./cms";
 import { useState } from "react";
 import { Calculator } from "lucide-react";
 import { models } from "./data";
@@ -15,42 +17,64 @@ export function MaintenanceCalculator() {
   const [selected, setSelected] = useState<string[]>(["oil"]);
   const [model, setModel] = useState("");
   const total = estimateMaintenance(mode, selected);
+  const hasEstimate =
+    mode === "scheduled" ||
+    selected.some((id) => maintenanceWorks.some((work) => work.id === id));
   const link = `${whatsapp}?text=${encodeURIComponent(maintenanceDraft(mode, selected, model))}`;
   return (
     <section className="maintenance-calculator container section">
-      <a className="text-link" href="#/services">
-        Услуги и прайс
+      <a className="text-link" href={canonicalPath("/services")}>
+        {text("maintenance-calculator.7ffc2066e2", "Услуги и прайс")}
       </a>
-      <p className="eyebrow">Обслуживание Mercedes-Benz</p>
-      <h1>Рассчитать ТО</h1>
+      <p className="eyebrow">
+        {text(
+          "maintenance-calculator.28ac593455",
+          "Обслуживание Mercedes-Benz",
+        )}
+      </p>
+      <h1>{text("maintenance-calculator.4652614c4d", "Рассчитать ТО")}</h1>
       <p className="calculator-intro">
-        Выберите плановое ТО или отдельные работы. Сразу покажем предварительную
-        стоимость работ; запчасти и расходные материалы считаются отдельно.
+        {text(
+          "maintenance-calculator.165940940a",
+          "Выберите плановое ТО или отдельные работы. Сразу покажем предварительную стоимость работ; запчасти и расходные материалы считаются отдельно.",
+        )}
       </p>
       <div className="calculator-mobile-action">
         <span>
-          Работы{" "}
+          {text("maintenance-calculator.aedec0d0ca", "Работы")}{" "}
           <strong aria-live="polite">
-            {total ? formatPrice(total) : "Выберите работы"}
+            {hasEstimate
+              ? formatPrice(total)
+              : text("maintenance-calculator.5631e5efad", "Выберите работы")}
           </strong>
         </span>
-        {total > 0 && (
+        {hasEstimate && (
           <a href={link} target="_blank" rel="noopener noreferrer">
-            Обсудить в WhatsApp
+            {text("maintenance-calculator.b3396bcb59", "Обсудить в WhatsApp")}
           </a>
         )}
       </div>
       <div className="calculator-layout">
         <div className="calculator-options">
           <label className="calculator-model">
-            Ваш Mercedes{" "}
-            <span>Необязательно — модель можно уточнить в переписке</span>
+            {text("maintenance-calculator.2fe98face8", "Ваш Mercedes")}{" "}
+            <span>
+              {text(
+                "maintenance-calculator.262fbc155d",
+                "Необязательно — модель можно уточнить в переписке",
+              )}
+            </span>
             <select
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              aria-label="Модель для расчёта ТО"
+              aria-label={text(
+                "maintenance-calculator.914c948388",
+                "Модель для расчёта ТО",
+              )}
             >
-              <option value="">Выбрать модель</option>
+              <option value="">
+                {text("maintenance-calculator.77459b9b94", "Выбрать модель")}
+              </option>
               {models.map((item) => (
                 <optgroup key={item.id} label={item.name}>
                   {item.generations.map((generation) => (
@@ -66,7 +90,12 @@ export function MaintenanceCalculator() {
             </select>
           </label>
           <fieldset className="calculator-modes">
-            <legend>Что нужно автомобилю?</legend>
+            <legend>
+              {text(
+                "maintenance-calculator.cfb05fff77",
+                "Что нужно автомобилю?",
+              )}
+            </legend>
             <label>
               <input
                 type="radio"
@@ -75,10 +104,14 @@ export function MaintenanceCalculator() {
                 onChange={() => setMode("scheduled")}
               />
               <span>
-                <strong>Плановое ТО</strong>
+                <strong>
+                  {text("maintenance-calculator.670a7f467e", "Плановое ТО")}
+                </strong>
                 <small>
-                  От 7 750 ₽ за работу. Состав уточняется по VIN и истории
-                  обслуживания.
+                  {text(
+                    "maintenance-calculator.4fffe8816a",
+                    "От 7 750 ₽ за работу. Состав уточняется по VIN и истории обслуживания.",
+                  )}
                 </small>
               </span>
             </label>
@@ -90,20 +123,41 @@ export function MaintenanceCalculator() {
                 onChange={() => setMode("individual")}
               />
               <span>
-                <strong>Отдельные работы</strong>
-                <small>Выберите нужные замены из открытого прайса.</small>
+                <strong>
+                  {text(
+                    "maintenance-calculator.6154e4fabe",
+                    "Отдельные работы",
+                  )}
+                </strong>
+                <small>
+                  {text(
+                    "maintenance-calculator.5f395d0736",
+                    "Выберите нужные замены из открытого прайса.",
+                  )}
+                </small>
               </span>
             </label>
           </fieldset>
           {mode === "individual" && (
             <div className="calculator-inline-total" role="status">
-              <span>Выбранные работы</span>
-              <strong>{total ? formatPrice(total) : "Выберите работы"}</strong>
+              <span>
+                {text("maintenance-calculator.2ca9f63bb0", "Выбранные работы")}
+              </span>
+              <strong>
+                {hasEstimate
+                  ? formatPrice(total)
+                  : text(
+                      "maintenance-calculator.bc20a2aa08",
+                      "Выберите работы",
+                    )}
+              </strong>
             </div>
           )}
           {mode === "individual" && (
             <fieldset className="calculator-works">
-              <legend>Выберите работы</legend>
+              <legend>
+                {text("maintenance-calculator.6686fc4c74", "Выберите работы")}
+              </legend>
               {maintenanceWorks.map((work) => (
                 <label key={work.id}>
                   <input
@@ -126,32 +180,48 @@ export function MaintenanceCalculator() {
         </div>
         <aside
           className="calculator-summary"
-          aria-label="Предварительный расчёт"
+          aria-label={text(
+            "maintenance-calculator.34ed0cec6e",
+            "Предварительный расчёт",
+          )}
         >
           <Calculator size={26} strokeWidth={1.4} />
-          <p>Предварительная стоимость работ</p>
+          <p>
+            {text(
+              "maintenance-calculator.818a291377",
+              "Предварительная стоимость работ",
+            )}
+          </p>
           <strong className="calculator-total" aria-live="polite">
-            {total ? formatPrice(total) : "Выберите работы"}
+            {hasEstimate
+              ? formatPrice(total)
+              : text("maintenance-calculator.c73e0da9ae", "Выберите работы")}
           </strong>
           <p className="calculator-note">
-            Без запчастей и расходных материалов. Итоговый состав и стоимость
-            согласуем по Вашему автомобилю до начала работ. Плановое ТО и
-            отдельные замены здесь не суммируются.
+            {text(
+              "maintenance-calculator.b6cfb9e281",
+              "Без запчастей и расходных материалов. Итоговый состав и стоимость согласуем по Вашему автомобилю до начала работ. Плановое ТО и отдельные замены здесь не суммируются.",
+            )}
           </p>
-          {total > 0 && (
+          {hasEstimate && (
             <a
               className="button"
               href={link}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Обсудить расчёт в WhatsApp
+              {text(
+                "maintenance-calculator.e1638e7a3c",
+                "Обсудить расчёт в WhatsApp",
+              )}
             </a>
           )}
           <ContactLinks compact />
           <p className="calculator-note">
-            В WhatsApp откроется готовый текст с Вашим выбором. Отправку
-            сообщения подтверждаете Вы.
+            {text(
+              "maintenance-calculator.9540fce630",
+              "В WhatsApp откроется готовый текст с Вашим выбором. Отправку сообщения подтверждаете Вы.",
+            )}
           </p>
         </aside>
       </div>

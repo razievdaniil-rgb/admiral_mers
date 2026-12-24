@@ -1,3 +1,6 @@
+import { canonicalPath } from "./routes";
+import { text, imageAlt } from "./cms";
+import { NewsFeed } from "./news";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -25,7 +28,7 @@ const picture = (path: string, alt: string, className = "") => (
   <img
     className={className}
     src={assetUrl(path)}
-    alt={alt}
+    alt={imageAlt(path, alt)}
     loading="lazy"
     decoding="async"
   />
@@ -37,7 +40,7 @@ export function FigmaTimeline() {
       <div
         className="history-tabs"
         role="tablist"
-        aria-label="История техцентра"
+        aria-label={text("figma-sections.3b22524037", "История техцентра")}
       >
         {history.map((h, i) => (
           <button
@@ -62,7 +65,13 @@ export function FigmaTimeline() {
             <span className="history-tab-point" />
             <strong>{h.year}</strong>
             <span>
-              {["Адмирала Макарова, 26", "Киевская, 14", "Вторая точка"][i]}
+              {
+                [
+                  text("figma-sections.b20a51d1d0", "Адмирала Макарова, 26"),
+                  text("figma-sections.8efb3a6025", "Киевская, 14"),
+                  text("figma-sections.d58cabc830", "Вторая точка"),
+                ][i]
+              }
             </span>
           </button>
         ))}
@@ -84,15 +93,24 @@ export function FigmaTimeline() {
             )}
             alt={
               active === 0
-                ? "Прежний техцентр Адмирал"
+                ? text("figma-sections.4e58abd487", "Прежний техцентр Адмирал")
                 : active === 1
-                  ? "Ремонтная зона на Киевской"
-                  : "Ремонтная зона на Гостиничном проезде"
+                  ? text(
+                      "figma-sections.5b00a7bb92",
+                      "Ремонтная зона на Киевской",
+                    )
+                  : text(
+                      "figma-sections.4e016e8932",
+                      "Ремонтная зона на Гостиничном проезде",
+                    )
             }
           />
           <figcaption>
             {active === 2
-              ? "Техцентр на Гостиничном проезде."
+              ? text(
+                  "figma-sections.1ff006fc1f",
+                  "Техцентр на Гостиничном проезде.",
+                )
               : history[active].year}
           </figcaption>
         </figure>
@@ -103,7 +121,10 @@ export function FigmaTimeline() {
           <div className="history-nav">
             <button
               className="icon-button"
-              aria-label="Предыдущий этап истории"
+              aria-label={text(
+                "figma-sections.1b5a245cf5",
+                "Предыдущий этап истории",
+              )}
               onClick={() => setActive((active + 2) % 3)}
             >
               <ChevronLeft />
@@ -111,7 +132,10 @@ export function FigmaTimeline() {
             <span>{active + 1} / 3</span>
             <button
               className="icon-button"
-              aria-label="Следующий этап истории"
+              aria-label={text(
+                "figma-sections.dd6103b473",
+                "Следующий этап истории",
+              )}
               onClick={() => setActive((active + 1) % 3)}
             >
               <ChevronRight />
@@ -125,22 +149,46 @@ export function FigmaTimeline() {
 export function ApproachCards() {
   const items = [
     [
-      "Только Mercedes",
-      "Одна марка. Внимание к особенностям каждого поколения.",
+      text("figma-sections.03f65a290e", "Только Mercedes"),
+      text(
+        "figma-sections.b3119b7d9c",
+        "Одна марка. Внимание к особенностям каждого поколения.",
+      ),
     ],
     [
-      "Оснащение техцентра",
-      "Диагностика и ремонт в специализированной ремзоне.",
+      text("figma-sections.cfc30c6ec0", "Оснащение техцентра"),
+      text(
+        "figma-sections.c3b109c7b1",
+        "Диагностика и ремонт в специализированной ремзоне.",
+      ),
     ],
-    ["Опыт мастеров", "Занимаемся автомобилями Mercedes-Benz с 1999 года."],
     [
-      "Индивидуальный подход",
-      "Учитываем историю, состояние автомобиля и Ваши задачи.",
+      text("figma-sections.059f5e543b", "Опыт мастеров"),
+      text(
+        "figma-sections.133806ca08",
+        "Занимаемся автомобилями Mercedes-Benz с 1999 года.",
+      ),
     ],
-    ["Подбор запчастей", "Варианты и стоимость согласуем перед началом работ."],
     [
-      "Честность и открытость",
-      "Объясняем причину неисправности и обсуждаем решение.",
+      text("figma-sections.ec8b19be39", "Индивидуальный подход"),
+      text(
+        "figma-sections.d81c15506d",
+        "Учитываем историю, состояние автомобиля и Ваши задачи.",
+      ),
+    ],
+    [
+      text("figma-sections.1ae2f3fe57", "Подбор запчастей"),
+      text(
+        "figma-sections.b8e5918871",
+        "Варианты и стоимость согласуем перед началом работ.",
+      ),
+    ],
+    [
+      text("figma-sections.e6785e32be", "Честность и открытость"),
+      text(
+        "figma-sections.07df47f485",
+        "Объясняем причину неисправности и обсуждаем решение.",
+      ),
     ],
   ];
   return (
@@ -192,24 +240,31 @@ export function FigmaHome() {
         <div className="container service-hero-grid">
           <div className="service-hero-copy">
             <p className="eyebrow fhero-subtitle">
-              Москва · Только Mercedes-Benz · С 1999 года
+              {text(
+                "figma-sections.ec95dcd9fe",
+                "Москва · Только Mercedes-Benz · С 1999 года",
+              )}
             </p>
             <h1 className="fhero-title">
-              Ремонт и обслуживание <span>Mercedes-Benz</span>
+              {text("figma-sections.f56ec1c042", "Ремонт и обслуживание ")}
+              <span>Mercedes-Benz</span>
             </h1>
             <p className="service-hero-description">
-              ТО и ремонт любой сложности. Двигатель, ходовая, электрика, кузов
-              и детейлинг.
+              {text(
+                "figma-sections.780059759f",
+                "ТО и ремонт любой сложности. Двигатель, ходовая, электрика, кузов и детейлинг.",
+              )}
             </p>
             <div className="fhero-actions">
               <ContactLinks compact />
               <div className="hero-quick-actions">
-                <a className="hero-maintenance-link" href="#/maintenance-cost">
+                <a className="hero-maintenance-link" href={canonicalPath("/maintenance-cost")}>
                   <Calculator size={17} />
-                  Рассчитать ТО
+                  {text("figma-sections.56e459e337", "Рассчитать ТО")}
                 </a>
-                <a className="text-link" href="#/services">
-                  Услуги и цены <ArrowRight size={17} />
+                <a className="text-link" href={canonicalPath("/services")}>
+                  {text("figma-sections.f1268e501b", "Услуги и цены ")}
+                  <ArrowRight size={17} />
                 </a>
               </div>
             </div>
@@ -222,7 +277,10 @@ export function FigmaHome() {
               className="service-hero-car"
               src={media.hero}
               cutaway="media/xray/hero-suv.webp"
-              alt="Белый внедорожник Mercedes-Benz — ремонт и обслуживание в техцентре Адмирал"
+              alt={text(
+                "figma-sections.b39b7ba7e0",
+                "Белый внедорожник Mercedes-Benz — ремонт и обслуживание в техцентре Адмирал",
+              )}
               priority
               showControls={false}
             >
@@ -230,77 +288,120 @@ export function FigmaHome() {
             </XrayImage>
             <div
               className="hero-service-links"
-              aria-label="Услуги для Вашего автомобиля"
+              aria-label={text(
+                "figma-sections.9a47f769d7",
+                "Услуги для Вашего автомобиля",
+              )}
             >
-              <a href="#/services/maintenance">
-                <span>ТО Mercedes-Benz</span>
-                <strong>от 7 750 ₽</strong>
+              <a href={canonicalPath("/services/maintenance")}>
+                <span>
+                  {text("figma-sections.e79c3af820", "ТО Mercedes-Benz")}
+                </span>
+                <strong>
+                  {text("figma-sections.52cd9c241a", "от 7 750 ₽")}
+                </strong>
               </a>
-              <a href="#/services/diagnostics">
-                <span>Диагностика Xentry</span>
-                <strong>от 3 700 ₽</strong>
+              <a href={canonicalPath("/services/diagnostics")}>
+                <span>
+                  {text("figma-sections.6538560694", "Диагностика Xentry")}
+                </span>
+                <strong>
+                  {text("figma-sections.cbc5659035", "от 3 700 ₽")}
+                </strong>
               </a>
-              <a href="#/services/suspension">
-                <span>Ходовая и тормоза</span>
-                <strong>Колодки от 4 550 ₽</strong>
+              <a href={canonicalPath("/services/suspension")}>
+                <span>
+                  {text("figma-sections.ea6e74b671", "Ходовая и тормоза")}
+                </span>
+                <strong>
+                  {text("figma-sections.f87d55b553", "Колодки от 4 550 ₽")}
+                </strong>
               </a>
-              <a href="#/services/detailing">
-                <span>Детейлинг</span>
-                <strong>Кузов и салон</strong>
+              <a href={canonicalPath("/services/detailing")}>
+                <span>{text("figma-sections.b9d7ccd5bd", "Детейлинг")}</span>
+                <strong>
+                  {text("figma-sections.3e096cd603", "Кузов и салон")}
+                </strong>
               </a>
             </div>
             <p className="hero-price-note">
-              Цены за работу. Запчасти и материалы — отдельно.
+              {text(
+                "figma-sections.ae53a42438",
+                "Цены за работу. Запчасти и материалы — отдельно.",
+              )}
             </p>
           </div>
         </div>
         <div className="container hero-bottomline">
-          <span>27 лет специализации на Mercedes-Benz</span>
-          <a href="#/contacts">Два техцентра в Москве</a>
+          <span>
+            {text(
+              "figma-sections.9c83df45cd",
+              "27 лет специализации на Mercedes-Benz",
+            )}
+          </span>
+          <a href={canonicalPath("/contacts")}>
+            {text("figma-sections.a2f4daa4e9", "Два техцентра в Москве")}
+          </a>
         </div>
       </section>
       <PopularPrices />
       <section className="figma-who container section" id="intro">
         <div className="figma-centered-heading" data-reveal>
-          <h2>О НАС</h2>
+          <h2>{text("figma-sections.225e15bcc1", "О НАС")}</h2>
           <p>
-            Профильный сервис только для Mercedes-Benz с 1999 года.
+            {text(
+              "figma-sections.4c3ea13a3e",
+              "Профильный сервис только для Mercedes-Benz с 1999 года.",
+            )}
             <br />
-            27 лет опыта, внимание к автомобилю и понятный разговор с
-            владельцем.
+            {text(
+              "figma-sections.e451794b85",
+              "27 лет опыта, внимание к автомобилю и понятный разговор с владельцем.",
+            )}
           </p>
         </div>
         <AboutFilm />
         <div className="figma-facts" data-reveal>
           <span>
-            <strong>27</strong>лет опыта
+            <strong>27</strong>
+            {text("figma-sections.32502c3ae0", "лет опыта")}
           </span>
           <span>
-            <strong>1999</strong>год основания
+            <strong>1999</strong>
+            {text("figma-sections.b42debe01f", "год основания")}
           </span>
           <span>
-            <strong>2</strong>адреса в Москве
+            <strong>2</strong>
+            {text("figma-sections.a4ec286372", "адреса в Москве")}
           </span>
         </div>
-        <a href="#/about" className="text-link">
-          Больше о техцентре
+        <a href={canonicalPath("/about")} className="text-link">
+          {text("figma-sections.adfcd2dc82", "Больше о техцентре")}
         </a>
       </section>
       <BranchShowcase />
       <TeamSection preview />
       <section className="figma-service-section container section">
         <div className="figma-centered-heading" data-reveal>
-          <h2>ВСЁ ДЛЯ ВАШЕГО MERCEDES</h2>
+          <h2>
+            {text("figma-sections.7db0f55c35", "ВСЁ ДЛЯ ВАШЕГО MERCEDES")}
+          </h2>
           <p>
-            Техника, кузов, климат-контроль, электрика, дооснащение и детейлинг.
+            {text(
+              "figma-sections.756127cf2e",
+              "Техника, кузов, климат-контроль, электрика, дооснащение и детейлинг.",
+            )}
             <br />
-            Выберите направление — обсудим работы для Вашего автомобиля.
+            {text(
+              "figma-sections.3444765fb5",
+              "Выберите направление — обсудим работы для Вашего автомобиля.",
+            )}
           </p>
         </div>
         <div className="figma-service-links">
           {services.map((s) => (
             <a
-              href={`#/services/${s.id}`}
+              href={canonicalPath(`/services/${s.id}`)}
               className="sculpture-card"
               key={s.id}
             >
@@ -310,68 +411,84 @@ export function FigmaHome() {
             </a>
           ))}
         </div>
-        <a className="button" href="#/services">
-          Смотреть услуги и цены
+        <a className="button" href={canonicalPath("/services")}>
+          {text("figma-sections.dda65809b4", "Смотреть услуги и цены")}
         </a>
       </section>
       <section className="figma-comfort container">
         <div data-reveal>
           <h2>
-            ВАШ КОМФОРТ —<br />
-            ТОЖЕ ЧАСТЬ СЕРВИСА
+            {text("figma-sections.aa3225c1d9", "ВАШ КОМФОРТ —")}
+            <br />
+            {text("figma-sections.2c3a956461", "ТОЖЕ ЧАСТЬ СЕРВИСА")}
           </h2>
           <p>
-            Обсудите задачу с приёмщиком и расположитесь в зоне ожидания. Пока
-            автомобиль в работе — кофе, угощения и ролики об обслуживании
-            Mercedes-Benz.
+            {text(
+              "figma-sections.92aded40fb",
+              "Обсудите задачу с приёмщиком и расположитесь в зоне ожидания. Пока автомобиль в работе — кофе, угощения и ролики об обслуживании Mercedes-Benz.",
+            )}
           </p>
         </div>
         <div className="figma-amenities">
           <span>
             <Coffee strokeWidth={1} />
-            Кофе
+            {text("figma-sections.be6b814755", "Кофе")}
           </span>
           <span>
             <Tv strokeWidth={1} />
-            Видео о Mercedes-Benz
+            {text("figma-sections.0a4b160097", "Видео о Mercedes-Benz")}
           </span>
           <span>
             <Cookie strokeWidth={1} />
-            Угощения
+            {text("figma-sections.df53ef5a41", "Угощения")}
           </span>
         </div>
         <div className="comfort-gallery" data-reveal>
           <figure>
             {picture(
               media.kievReception,
-              "Приёмка и зона ожидания техцентра на Киевской",
+              text(
+                "figma-sections.f8e5affd8a",
+                "Приёмка и зона ожидания техцентра на Киевской",
+              ),
               "comfort-photo",
             )}
-            <figcaption>Приёмка на Киевской</figcaption>
+            <figcaption>
+              {text("figma-sections.8975ffb674", "Приёмка на Киевской")}
+            </figcaption>
           </figure>
           <figure>
             {picture(
               media.kievHospitality,
-              "Кофейная зона для гостей техцентра на Киевской",
+              text(
+                "figma-sections.6da250517b",
+                "Кофейная зона для гостей техцентра на Киевской",
+              ),
               "comfort-photo",
             )}
-            <figcaption>Кофе и угощения для Вас</figcaption>
+            <figcaption>
+              {text("figma-sections.c449ab03a6", "Кофе и угощения для Вас")}
+            </figcaption>
           </figure>
         </div>
       </section>
+      <NewsFeed preview />
       <section className="figma-final-cta container section" data-reveal>
         <h2>
-          ВАШ МЕРСЕДЕС —<br />
-          НАША ОТВЕТСТВЕННОСТЬ
+          {text("figma-sections.02d0ac1478", "ВАШ МЕРСЕДЕС —")}
+          <br />
+          {text("figma-sections.2938402642", "НАША ОТВЕТСТВЕННОСТЬ")}
         </h2>
-        <p className="brand-principle">Лучшее — в каждой детали.</p>
+        <p className="brand-principle">
+          {text("figma-sections.979751a8db", "Лучшее — в каждой детали.")}
+        </p>
         <a
           className="button"
           href={telegram}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Написать в Telegram
+          {text("figma-sections.8cf0d43011", "Написать в Telegram")}
         </a>
       </section>
     </div>

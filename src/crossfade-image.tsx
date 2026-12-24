@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { resolvedImageAlt } from "./cms";
 
 type Frame = { src: string; alt: string };
 // Keep the last decoded frame on screen while the next photograph loads.
@@ -45,7 +46,7 @@ export function CrossfadeImage({ src, alt }: Frame) {
           previous ? "crossfade-current is-entering" : "crossfade-current"
         }
         src={frame.src}
-        alt={frame.alt}
+        alt={resolvedImageAlt(frame.src, frame.alt)}
         loading="lazy"
       />
     </span>

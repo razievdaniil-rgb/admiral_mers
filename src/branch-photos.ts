@@ -1,3 +1,4 @@
+import { getContent } from "./cms";
 export type BranchPhoto = {
   name: "Фасад" | "Ремзона" | "Приёмка";
   src: string;
@@ -25,7 +26,7 @@ function series(
 // 15–17 Kiev reception. Do not reuse one branch's images for another branch.
 const kievFacades = series("kiev", "facade", "Фасад", 2);
 const hotelFacades = series("hotel", "facade", "Фасад", 3);
-export const branchPhotos: Record<"kiev" | "hotel", BranchPhoto[]> = {
+export const initialBranchPhotos: Record<"kiev" | "hotel", BranchPhoto[]> = {
   kiev: [
     kievFacades[1],
     kievFacades[0],
@@ -40,3 +41,5 @@ export const branchPhotos: Record<"kiev" | "hotel", BranchPhoto[]> = {
     ...series("hotel", "reception", "Приёмка", 1),
   ],
 };
+export const branchPhotos = (getContent()?.galleries ??
+  initialBranchPhotos) as Record<"kiev" | "hotel", BranchPhoto[]>;

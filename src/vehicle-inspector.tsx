@@ -1,11 +1,32 @@
+import { text } from "./cms";
 import { useEffect, useRef, useState } from "react";
 import { Plus, ZoomIn, ZoomOut } from "lucide-react";
 import { XrayImage } from "./xray-image";
 const points = [
-  { id: "engine", label: "Двигатель", x: 29, y: 43 },
-  { id: "suspension", label: "Ходовая и тормоза", x: 23, y: 70 },
-  { id: "electrics", label: "Электрика", x: 51, y: 33 },
-  { id: "diagnostics", label: "Диагностика", x: 74, y: 60 },
+  {
+    id: "engine",
+    label: text("vehicle-inspector.7559ca4a95", "Двигатель"),
+    x: 29,
+    y: 43,
+  },
+  {
+    id: "suspension",
+    label: text("vehicle-inspector.e7866fdc66", "Ходовая и тормоза"),
+    x: 23,
+    y: 70,
+  },
+  {
+    id: "electrics",
+    label: text("vehicle-inspector.156091ee08", "Электрика"),
+    x: 51,
+    y: 33,
+  },
+  {
+    id: "diagnostics",
+    label: text("vehicle-inspector.64c212df34", "Диагностика"),
+    x: 74,
+    y: 60,
+  },
 ];
 export function VehicleInspector({
   src,
@@ -43,7 +64,10 @@ export function VehicleInspector({
         role="group"
         aria-label={
           zoom
-            ? "Увеличенное изображение. Перетаскивайте или используйте стрелки."
+            ? text(
+                "vehicle-inspector.01b23136ea",
+                "Увеличенное изображение. Перетаскивайте или используйте стрелки.",
+              )
             : `Mercedes-Benz ${model}`
         }
         style={{ touchAction: zoom ? "none" : "pan-y" }}
@@ -160,10 +184,18 @@ export function VehicleInspector({
           }}
         >
           {zoom ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
-          <span>{zoom ? "Общий вид" : "Приблизить"}</span>
+          <span>
+            {zoom
+              ? text("vehicle-inspector.51283fa355", "Общий вид")
+              : text("vehicle-inspector.cc1acd99ac", "Приблизить")}
+          </span>
         </button>
       </div>
-      {zoom && <span className="vehicle-pan-hint">Перетащите изображение</span>}
+      {zoom && (
+        <span className="vehicle-pan-hint">
+          {text("vehicle-inspector.36b0207bd8", "Перетащите изображение")}
+        </span>
+      )}
     </div>
   );
 }

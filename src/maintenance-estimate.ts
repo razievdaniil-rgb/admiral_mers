@@ -1,3 +1,4 @@
+import { text } from "./cms";
 import { prices } from "./pricing";
 export const maintenanceWorkIds = [
   "oil",
@@ -31,7 +32,7 @@ export function maintenanceDraft(
 ) {
   const works =
     mode === "scheduled"
-      ? ["Плановое ТО"]
+      ? [text("maintenance-estimate.fc091d3952", "Плановое ТО")]
       : maintenanceWorks
           .filter((work) => selected.includes(work.id))
           .map((work) => work.name);

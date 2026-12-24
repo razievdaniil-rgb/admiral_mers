@@ -1,0 +1,39 @@
+name: Check admin and hosting package
+on:
+  pull_request:
+  push:
+    branches: [feature/admin-panel]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: local-ci-test-password
+          MYSQL_DATABASE: admiral_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -plocal-ci-test-password"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_sqlite, gd, fileinfo, zip, exif
+          coverage: none
+      - run: npm ci
+      - run: npm run build:hosting
+      - run: npm test
+      - run: node --test tests/cms-api.test.mjs
+        env:
+          CMS_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=admiral_test;charset=utf8mb4'
+          CMS_TEST_MYSQL_USER: root
+          CMS_TEST_MYSQL_PASSWORD: local-ci-test-password

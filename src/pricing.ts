@@ -7,7 +7,8 @@ export type WorkPrice = {
 };
 // Prices approved by the client on 25 November 2026. Work only; parts separate.
 // Source: https://elkancode.ru/admiral-mercedes-msk/
-export const prices: WorkPrice[] = [
+import { getContent } from "./cms";
+export const initialPrices: WorkPrice[] = [
   {
     id: "to",
     name: "Техническое обслуживание Mercedes-Benz",
@@ -191,6 +192,10 @@ export const prices: WorkPrice[] = [
     aliases: "start stop кодирование электроника",
   },
 ];
+export const prices: WorkPrice[] = initialPrices.map((work) => ({
+  ...work,
+  ...getContent()?.prices[work.id],
+}));
 export const formatPrice = (price: number) =>
   `от ${price.toLocaleString("ru-RU")} ₽`;
 const normalize = (text: string) =>

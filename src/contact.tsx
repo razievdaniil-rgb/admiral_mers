@@ -1,10 +1,11 @@
+import { text } from "./cms";
 import { useEffect, useId, useRef, useState } from "react";
 import { MessageCircle, Phone, ChevronDown } from "lucide-react";
 import { phone, telephone } from "./data";
-export const telegram = "https://t.me/MB_ADMIRAL";
-export const whatsapp = "https://wa.me/79164583217";
+export const telegram = text("contacts.telegram", "https://t.me/MB_ADMIRAL");
+export const whatsapp = text("contacts.whatsapp", "https://wa.me/79164583217");
 export function consultationLink(model: string, service?: string) {
-  return `${whatsapp}?text=${encodeURIComponent(`Здравствуйте! Хочу обсудить ${service ? service.toLocaleLowerCase("ru-RU") : "обслуживание"}: ${model}.`)}`;
+  return `${whatsapp}?text=${encodeURIComponent(`Здравствуйте! Хочу обсудить ${service ? service.toLocaleLowerCase("ru-RU") : text("contact.826e272853", "обслуживание")}: ${model}.`)}`;
 }
 export function ContactLinks({ compact = false }: { compact?: boolean }) {
   const id = useId();
@@ -34,7 +35,7 @@ export function ContactLinks({ compact = false }: { compact?: boolean }) {
     <div className={`contact-links contact-group ${compact ? "compact" : ""}`}>
       <a href={telephone} aria-label={`Позвонить: ${phone}`}>
         <Phone size={17} />
-        <span>{compact ? "Позвонить" : phone}</span>
+        <span>{compact ? text("contact.36c321ad53", "Позвонить") : phone}</span>
       </a>
       <div className="contact-message-group">
         <button
@@ -46,7 +47,7 @@ export function ContactLinks({ compact = false }: { compact?: boolean }) {
           onClick={(e) => positionPanel(e.currentTarget)}
         >
           <MessageCircle size={17} />
-          <span>Написать</span>
+          <span>{text("contact.08c159cb81", "Написать")}</span>
           <ChevronDown size={15} />
         </button>
         <div
@@ -54,12 +55,12 @@ export function ContactLinks({ compact = false }: { compact?: boolean }) {
           id={id}
           popover="auto"
           className="contact-popover"
-          aria-label="Выберите мессенджер"
+          aria-label={text("contact.8b49203c3d", "Выберите мессенджер")}
           onToggle={() =>
             setOpen(panel.current?.matches(":popover-open") || false)
           }
         >
-          <p>Выберите мессенджер</p>
+          <p>{text("contact.3921a7d706", "Выберите мессенджер")}</p>
           <a
             href={telegram}
             target="_blank"

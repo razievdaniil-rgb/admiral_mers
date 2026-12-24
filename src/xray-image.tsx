@@ -1,3 +1,4 @@
+import { text } from "./cms";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ScanLine, Eye } from "lucide-react";
@@ -196,9 +197,10 @@ export function XrayImage({
       <div className="xray-lens" aria-hidden="true" />
       {children}
       <span id={description} className="sr-only">
-        Наведите курсор на автомобиль или коснитесь его на телефоне.
-        Иллюстративный разрез, устройство конкретной комплектации может
-        отличаться.
+        {text(
+          "xray-image.6d43c88d47",
+          "Наведите курсор на автомобиль или коснитесь его на телефоне. Иллюстративный разрез, устройство конкретной комплектации может отличаться.",
+        )}
       </span>
       {showControls &&
         (controlsHost ? (
@@ -209,7 +211,11 @@ export function XrayImage({
               onClick={() => setPinned((p) => !p)}
             >
               {pinned ? <Eye size={16} /> : <ScanLine size={16} />}
-              <span>{pinned ? "Показать кузов" : "Показать внутренности"}</span>
+              <span>
+                {pinned
+                  ? text("xray-image.f805ea44df", "Показать кузов")
+                  : text("xray-image.f378b36241", "Показать внутренности")}
+              </span>
             </button>,
             controlsHost,
           )
@@ -220,11 +226,15 @@ export function XrayImage({
             onClick={() => setPinned((p) => !p)}
           >
             {pinned ? <Eye size={16} /> : <ScanLine size={16} />}
-            <span>{pinned ? "Показать кузов" : "Показать внутренности"}</span>
+            <span>
+              {pinned
+                ? text("xray-image.14b2f09441", "Показать кузов")
+                : text("xray-image.4870cf275f", "Показать внутренности")}
+            </span>
           </button>
         ))}
       <span className="xray-caption" aria-hidden="true">
-        Иллюстрация узлов
+        {text("xray-image.07361d83fc", "Иллюстрация узлов")}
       </span>
     </div>
   );
