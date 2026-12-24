@@ -87,15 +87,31 @@ function previewMoney(value: string) {
   return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null;
 }
 
+function fieldKopecks(field: MoneyField, value: string) {
+  return field !== "amount" && !value.trim() ? 0 : previewMoney(value);
+}
+
+export function savePayload(editor: Editor, order: boolean) {
+  const body = { ...editor };
+  for (const field of moneyFields) {
+    if (!order && field !== "amount") continue;
+    const cents = fieldKopecks(field, editor[field]);
+    if (cents === null)
+      throw new Error(
+        `Проверьте поле «${order ? moneyLabels[field] : "Сумма расхода"}».`,
+      );
+    body[field] = decimal(cents);
+  }
+  return body;
+}
+
 export function previewOrder(
   editor: Pick<Editor, MoneyField | "payment"> | null,
   order = true,
 ) {
   const preview = editor
     ? (order ? moneyFields : (["amount"] as MoneyField[])).map((field) =>
-        field !== "amount" && !editor[field].trim()
-          ? 0
-          : previewMoney(editor[field]),
+        fieldKopecks(field, editor[field]),
       )
     : [];
   const gross = preview[0] ?? 0;
@@ -188,7 +204,9 @@ export function Accounting({
     try {
       await request(
         `accounting/${kind}${record.id ? "/" + record.id : ""}`,
-        remove ? { action: "delete", revision: record.revision } : record,
+        remove
+          ? { action: "delete", revision: record.revision }
+          : savePayload(editor!, order),
       );
       setEditor(null);
       setDeleting(null);

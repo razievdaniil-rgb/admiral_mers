@@ -14,14 +14,15 @@ function accountingDate(mixed $value): string {
 }
 
 // Request amounts are decimal ruble strings; the database and responses use integer kopecks.
-function accountingMoney(mixed $value): int {
+function accountingMoney(mixed $value, string $label): int {
     if (is_int($value)) $value = (string)$value;
-    if (!is_string($value)) fail(422, 'Сумма должна быть неотрицательным числом рублей, до двух знаков после запятой.');
+    $error = "Проверьте поле «$label». Введите от 0 до 999 999 999,99 ₽, например 12 500,50.";
+    if (!is_string($value)) fail(422, $error);
     $value = preg_replace('/(?:₽|руб\.?|р\.?)$/iu', '', preg_replace('/[\s\x{feff}]/u', '', $value));
     if (preg_match('/^\d{1,3}(,\d{3})+\.\d{1,2}$/D', $value)) $value = str_replace(',', '', $value);
     if (preg_match('/^\d{1,3}(\.\d{3})+,\d{1,2}$/D', $value)) $value = str_replace('.', '', $value);
     $value = preg_replace('/^\.(?=\d)/', '0.', str_replace(',', '.', $value));
-    if (!preg_match('/^([0-9]{1,9})(?:\.([0-9]{0,2}))?$/D', $value, $m)) fail(422, 'Сумма: от 0 до 999 999 999,99 ₽, до двух знаков после запятой.');
+    if (!preg_match('/^([0-9]{1,9})(?:\.([0-9]{0,2}))?$/D', $value, $m)) fail(422, $error);
     return (int)$m[1] * 100 + (int)str_pad($m[2] ?? '', 2, '0');
 }
 
@@ -48,6 +49,8 @@ function accountingRow(array $row, bool $order): array {
 function orderDetails(array $body, ?string $id): array {
     $old = $id ? query('SELECT * FROM accounting_orders WHERE id=?',[$id])->fetch() : null;
     if ($id && !$old) fail(409, 'Запись удалена. Обновите таблицу.');
+    $labels = ['labor'=>'Расходы на работы','parts'=>'Расходы на запчасти','warehouse'=>'Расходы на работу склада',
+        'managers'=>'Расходы на работу менеджеров','service_km'=>'Сервис КМ','drivers'=>'Вознаграждение водителям'];
     $values = [];
     foreach (['order_number','payment'] as $field) {
         $value = array_key_exists($field,$body) ? $body[$field] : ($old[$field] ?? null);
@@ -68,7 +71,7 @@ function orderDetails(array $body, ?string $id): array {
             continue;
         }
         $value = $body[$field];
-        $values[$field] = $value === null || (is_string($value) && trim($value) === '') ? 0 : accountingMoney($value);
+        $values[$field] = $value === null || (is_string($value) && preg_match('/^[\s\x{feff}]*$/uD',$value)) ? 0 : accountingMoney($value, $labels[$field]);
     }
     return $values;
 }
@@ -113,7 +116,7 @@ function accountingApi(string $path, string $method): never {
             if (!$id) $values['name'] = trim(stringValue($body['name'] ?? '',250));
             if (!$id || array_key_exists('plate', $body)) $values['plate'] = trim(stringValue($body['plate'] ?? '',40));
         } else $values['description'] = trim(stringValue($body['description'] ?? null,500,true));
-        $values['amount'] = accountingMoney($body['amount'] ?? null);
+        $values['amount'] = accountingMoney($body['amount'] ?? null, $order ? 'Сумма заказ-наряда' : 'Сумма расхода');
         if ($id) {
             $set = implode(',',array_map(fn($field)=>"$field=?",array_keys($values)));
             $q = query("UPDATE $table SET $set,revision=revision+1 WHERE id=? AND revision=?", [...array_values($values),$id,$body['revision']]);

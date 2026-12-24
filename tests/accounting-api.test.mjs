@@ -86,7 +86,12 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     assert.deepEqual([edited.payment,edited.order_number,edited.profit,edited.plate],[null,null,99099,old.plate]);
     const paymentPath='accounting?from=2027-01-01&to=2027-01-31';
     const base={date:'2027-01-01',name:'ТО',plate:'М001КА',order_number:'0012',amount:'100,50',labor:'',service_km:'1,02',drivers:'2,03',commission:0,tax:0,profit:0};
-    const { previewOrder } = await loadModule('src/admin/accounting.tsx');
+    const { previewOrder, savePayload } = await loadModule('src/admin/accounting.tsx');
+    const form={...base, amount:'12 500,50 ₽', parts:'0р', warehouse:'\u00a0', managers:'', payment:'card'};
+    const payload=savePayload(form,true);
+    assert.deepEqual([payload.amount,payload.parts,payload.labor,payload.warehouse,payload.managers,payload.service_km],
+      ['12500.50','0.00','0.00','0.00','0.00','1.02']);
+    assert.throws(()=>savePayload({...form,drivers:'1,2,3'},true),/Вознаграждение водителям/);
     for(const [payment,fee,tax,profit] of [['card',251,1106,8388],['sbp',101,1106,8538],['cash',0,0,9745]]){
       const row=await accountant('accounting/orders',{...base,payment},201);
       const preview=previewOrder({...base, payment, parts:'',warehouse:'',managers:''});
