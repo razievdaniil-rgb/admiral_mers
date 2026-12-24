@@ -22,10 +22,52 @@ function accountingMoney(mixed $value): int {
     return (int)$m[1] * 100 + (int)str_pad($m[2] ?? '', 2, '0');
 }
 
+const ORDER_COSTS = ['labor','parts','warehouse','managers','service_km','drivers'];
+const ORDER_COLUMNS = ['amount', ...ORDER_COSTS, 'commission','tax','profit'];
+// Rates in thousandths. Both deductions round independently to the nearest kopeck.
+const PAYMENT_RATES = ['card'=>25, 'sbp'=>10, 'cash'=>0];
+
 function accountingRow(array $row, bool $order): array {
-    foreach ($order ? ['amount','labor','parts','warehouse','managers','revision'] : ['amount','revision'] as $field) $row[$field] = (int)$row[$field];
-    if ($order) $row['profit'] = $row['amount'] - $row['labor'] - $row['parts'] - $row['warehouse'] - $row['managers'];
+    $row['amount'] = (int)$row['amount'];
+    $row['revision'] = (int)$row['revision'];
+    if (!$order) return $row;
+    $rate = $row['payment'] === null ? 0 : PAYMENT_RATES[$row['payment']];
+    $row['commission'] = intdiv($row['amount'] * $rate + 500, 1000);
+    $row['tax'] = $rate ? intdiv($row['amount'] * 11 + 50, 100) : 0;
+    $row['profit'] = $row['amount'] - $row['commission'] - $row['tax'];
+    foreach (ORDER_COSTS as $field) {
+        $row[$field] = (int)$row[$field];
+        $row['profit'] -= $row[$field];
+    }
     return $row;
+}
+
+function orderDetails(array $body, ?string $id): array {
+    $old = $id ? query('SELECT * FROM accounting_orders WHERE id=?',[$id])->fetch() : null;
+    if ($id && !$old) fail(409, 'Запись удалена. Обновите таблицу.');
+    $values = [];
+    foreach (['order_number','payment'] as $field) {
+        $value = array_key_exists($field,$body) ? $body[$field] : ($old[$field] ?? null);
+        // Only a migrated record may retain an unspecified number or payment.
+        if (($value === '' || $value === null) && $old && $old[$field] === null) {
+            $values[$field] = null;
+            continue;
+        }
+        if ($field === 'order_number' && (!is_string($value) || !preg_match('/^[0-9]{1,32}$/D',$value)))
+            fail(422, 'Укажите номер заказ-наряда цифрами.');
+        if ($field === 'payment' && (!is_string($value) || !isset(PAYMENT_RATES[$value])))
+            fail(422, 'Выберите способ оплаты.');
+        $values[$field] = $value;
+    }
+    foreach (ORDER_COSTS as $field) {
+        if (!array_key_exists($field,$body)) {
+            $values[$field] = (int)($old[$field] ?? 0);
+            continue;
+        }
+        $value = $body[$field];
+        $values[$field] = $value === null || (is_string($value) && trim($value) === '') ? 0 : accountingMoney($value);
+    }
+    return $values;
 }
 
 function accountingApi(string $path, string $method): never {
@@ -44,8 +86,8 @@ function accountingApi(string $path, string $method): never {
             $expenses = array_map(fn($r) => accountingRow($r, false), query('SELECT * FROM accounting_expenses'.$where.' ORDER BY date DESC,id', $params)->fetchAll());
             db()->commit();
         } catch (Throwable $e) { db()->rollBack(); throw $e; }
-        $totals = array_fill_keys(['amount','labor','parts','warehouse','managers','profit','expenses','net'], 0);
-        foreach ($orders as $row) foreach (['amount','labor','parts','warehouse','managers','profit'] as $field) $totals[$field] += $row[$field];
+        $totals = array_fill_keys([...ORDER_COLUMNS,'expenses','net'], 0);
+        foreach ($orders as $row) foreach (ORDER_COLUMNS as $field) $totals[$field] += $row[$field];
         foreach ($expenses as $row) $totals['expenses'] += $row['amount'];
         $totals['net'] = $totals['profit'] - $totals['expenses'];
         foreach ($totals as $total) if (!is_int($total) || abs($total) > 9007199254740991) fail(422, 'Выберите более короткий период для расчёта сумм.');
@@ -63,10 +105,11 @@ function accountingApi(string $path, string $method): never {
         }
         $values = ['date'=>accountingDate($body['date'] ?? null)];
         if ($order) {
+            $values += orderDetails($body, $id);
             $values['name'] = trim(stringValue($body['name'] ?? null,250,true));
             $values['plate'] = trim(stringValue($body['plate'] ?? null,40,true));
         } else $values['description'] = trim(stringValue($body['description'] ?? null,500,true));
-        foreach ($order ? ['amount','labor','parts','warehouse','managers'] : ['amount'] as $field) $values[$field] = accountingMoney($body[$field] ?? null);
+        $values['amount'] = accountingMoney($body['amount'] ?? null);
         if ($id) {
             $set = implode(',',array_map(fn($field)=>"$field=?",array_keys($values)));
             $q = query("UPDATE $table SET $set,revision=revision+1 WHERE id=? AND revision=?", [...array_values($values),$id,$body['revision']]);

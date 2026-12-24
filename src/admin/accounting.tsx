@@ -1,16 +1,35 @@
 import { useEffect, useState } from "react";
 
 type Kind = "orders" | "expenses";
-type MoneyField = "amount" | "labor" | "parts" | "warehouse" | "managers";
+type MoneyField =
+  | "amount"
+  | "labor"
+  | "parts"
+  | "warehouse"
+  | "managers"
+  | "service_km"
+  | "drivers";
 const moneyLabels: Record<MoneyField, string> = {
   amount: "Сумма заказ-наряда",
   labor: "Расходы на работы",
   parts: "Расходы на запчасти",
   warehouse: "Расходы на работу склада",
   managers: "Расходы на работу менеджеров",
+  service_km: "Сервис КМ",
+  drivers: "Вознаграждение водителям",
 };
 const moneyFields = Object.keys(moneyLabels) as MoneyField[];
+const paymentLabels = { card: "Карта", sbp: "СБП", cash: "Наличные" };
+type Payment = keyof typeof paymentLabels;
+const columns = { ...moneyLabels, commission: "Комиссия", tax: "Налог" };
+const orderColumns = Object.keys(columns) as (keyof typeof columns)[];
 type Row = {
+  order_number?: string | null;
+  payment?: Payment | null;
+  commission?: number;
+  tax?: number;
+  service_km?: number;
+  drivers?: number;
   id: string;
   revision: number;
   date: string;
@@ -27,9 +46,11 @@ type Row = {
 type Ledger = {
   orders: Row[];
   expenses: Row[];
-  totals: Record<MoneyField | "profit" | "expenses" | "net", number>;
+  totals: Record<keyof typeof columns | "profit" | "expenses" | "net", number>;
 };
 type Editor = {
+  payment: Payment | "";
+  order_number: string;
   id?: string;
   revision?: number;
   date: string;
@@ -64,6 +85,32 @@ function previewMoney(value: string) {
     .replace(",", ".");
   const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(clean);
   return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null;
+}
+
+export function previewOrder(
+  editor: Pick<Editor, MoneyField | "payment"> | null,
+  order = true,
+) {
+  const preview = editor
+    ? (order ? moneyFields : (["amount"] as MoneyField[])).map((field) =>
+        field !== "amount" && !editor[field].trim()
+          ? 0
+          : previewMoney(editor[field]),
+      )
+    : [];
+  const gross = preview[0] ?? 0;
+  const rate =
+    editor?.payment === "card" ? 25 : editor?.payment === "sbp" ? 10 : 0;
+  const commission = Number((BigInt(gross) * BigInt(rate) + 500n) / 1000n);
+  const tax = rate ? Number((BigInt(gross) * 11n + 50n) / 100n) : 0;
+  const profit =
+    preview.every((v) => v !== null) && editor
+      ? gross -
+        commission -
+        tax -
+        preview.slice(1).reduce<number>((sum, v) => sum + v!, 0)
+      : null;
+  return { commission, tax, profit };
 }
 
 export function Accounting({
@@ -123,11 +170,14 @@ export function Accounting({
       name: row?.name || "",
       plate: row?.plate || "",
       description: row?.description || "",
-      amount: decimal(row?.amount || 0),
-      labor: decimal(row?.labor || 0),
-      parts: decimal(row?.parts || 0),
-      warehouse: decimal(row?.warehouse || 0),
-      managers: decimal(row?.managers || 0),
+      order_number: row?.order_number ?? "",
+      payment: row?.payment ?? "",
+      amount: row ? decimal(row.amount) : "",
+      ...(Object.fromEntries(
+        moneyFields
+          .slice(1)
+          .map((field) => [field, row?.[field] ? decimal(row[field]) : ""]),
+      ) as Record<Exclude<MoneyField, "amount">, string>),
     });
   }
   async function mutate(remove = false) {
@@ -162,15 +212,10 @@ export function Accounting({
       setBusy(false);
     }
   }
-  const preview = editor
-    ? (order ? moneyFields : (["amount"] as MoneyField[])).map((field) =>
-        previewMoney(editor[field]),
-      )
-    : [];
-  const profit =
-    preview.every((v) => v !== null) && editor
-      ? preview[0]! - preview.slice(1).reduce<number>((sum, v) => sum + v!, 0)
-      : null;
+  const original = ledger?.orders.find((row) => row.id === editor?.id);
+  const allowNoPayment = original?.payment === null;
+  const allowNoNumber = original?.order_number === null;
+  const { commission, tax, profit } = previewOrder(editor, order);
   const rows = ledger?.[kind] || [];
   return (
     <div className="accounting">
@@ -313,6 +358,50 @@ export function Accounting({
                   }
                 />
               </label>
+              {order && (
+                <>
+                  <label className="field">
+                    <span>Номер заказ-наряда</span>
+                    <div className="order-number">
+                      <b aria-hidden="true">З/Н</b>
+                      <input
+                        inputMode="numeric"
+                        pattern="[0-9]+"
+                        maxLength={32}
+                        placeholder="1234"
+                        required={!allowNoNumber}
+                        value={editor.order_number}
+                        onChange={(e) =>
+                          setEditor({
+                            ...editor,
+                            order_number: e.target.value.replace(/[^0-9]/g, ""),
+                          })
+                        }
+                      />
+                    </div>
+                  </label>
+                  <label className="field">
+                    <span>Способ оплаты</span>
+                    <select
+                      required={!allowNoPayment}
+                      value={editor.payment}
+                      onChange={(e) =>
+                        setEditor({
+                          ...editor,
+                          payment: e.target.value as Editor["payment"],
+                        })
+                      }
+                    >
+                      <option value="" disabled={!allowNoPayment}>
+                        {allowNoPayment ? "Не указан" : "Выберите способ"}
+                      </option>
+                      <option value="card">Карта · 2,5% + 11%</option>
+                      <option value="sbp">СБП · 1% + 11%</option>
+                      <option value="cash">Наличные · 0%</option>
+                    </select>
+                  </label>
+                </>
+              )}
               {(order
                 ? [
                     ["name", "Название заказ-наряда", 250],
@@ -339,7 +428,10 @@ export function Accounting({
                       {order ? moneyLabels[field] : "Сумма расхода"}, ₽
                     </span>
                     <input
-                      required
+                      required={field === "amount"}
+                      placeholder={
+                        field === "amount" ? "Введите сумму" : "0,00"
+                      }
                       inputMode="decimal"
                       value={editor[field]}
                       onChange={(e) =>
@@ -351,12 +443,32 @@ export function Accounting({
               )}
             </div>
             {order && (
-              <p>
-                Прибыль:{" "}
-                <strong>
-                  {profit === null ? "Проверьте суммы" : rubles(profit)}
-                </strong>
-              </p>
+              <div className="order-preview" aria-live="polite">
+                {profit === null ? (
+                  <p>
+                    {editor.amount
+                      ? "Проверьте суммы"
+                      : "Введите сумму заказ-наряда"}
+                  </p>
+                ) : !editor.payment && !allowNoPayment ? (
+                  <p>Выберите способ оплаты для расчёта прибыли</p>
+                ) : (
+                  <>
+                    <span>
+                      Комиссия <strong>{rubles(commission)}</strong>
+                    </span>
+                    <span>
+                      Налог <strong>{rubles(tax)}</strong>
+                    </span>
+                    <span>
+                      Прибыль{" "}
+                      <strong className={profit < 0 ? "negative" : ""}>
+                        {rubles(profit)}
+                      </strong>
+                    </span>
+                  </>
+                )}
+              </div>
             )}
             <small>
               Суммы в рублях, от 0 до 999 999 999,99. Допускаются копейки через
@@ -392,16 +504,18 @@ export function Accounting({
                 <th scope="col">{order ? "Дата" : "Дата расхода"}</th>
                 {order ? (
                   <>
+                    <th scope="col">Номер</th>
                     <th scope="col">Название заказ-наряда</th>
                     <th scope="col">Госномер автомобиля</th>
+                    <th scope="col">Оплата</th>
                   </>
                 ) : (
                   <th scope="col">За что расход</th>
                 )}
-                {(order ? moneyFields : (["amount"] as MoneyField[])).map(
+                {(order ? orderColumns : (["amount"] as MoneyField[])).map(
                   (field) => (
                     <th scope="col" key={field}>
-                      {order ? moneyLabels[field] : "Сумма расхода"}, ₽
+                      {order ? columns[field] : "Сумма расхода"}, ₽
                     </th>
                   ),
                 )}
@@ -419,13 +533,19 @@ export function Accounting({
                   </td>
                   {order ? (
                     <>
+                      <td>
+                        {row.order_number ? "З/Н " + row.order_number : "—"}
+                      </td>
                       <td>{row.name}</td>
                       <td>{row.plate}</td>
+                      <td>
+                        {row.payment ? paymentLabels[row.payment] : "Не указан"}
+                      </td>
                     </>
                   ) : (
                     <td>{row.description}</td>
                   )}
-                  {(order ? moneyFields : (["amount"] as MoneyField[])).map(
+                  {(order ? orderColumns : (["amount"] as MoneyField[])).map(
                     (field) => (
                       <td className="money" key={field}>
                         {rubles(row[field] || 0)}
@@ -462,7 +582,7 @@ export function Accounting({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={order ? 10 : 4}>
+                  <td colSpan={order ? 7 + orderColumns.length : 4}>
                     За выбранный период записей нет.
                   </td>
                 </tr>
@@ -470,10 +590,10 @@ export function Accounting({
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" colSpan={order ? 3 : 2}>
+                <th scope="row" colSpan={order ? 5 : 2}>
                   Итого за период
                 </th>
-                {(order ? moneyFields : (["amount"] as MoneyField[])).map(
+                {(order ? orderColumns : (["amount"] as MoneyField[])).map(
                   (field) => (
                     <td className="money" key={field}>
                       {rubles(
@@ -505,6 +625,7 @@ export function Accounting({
         >
           <h2 id="accounting-delete-title">Удалить запись?</h2>
           <p>
+            {deleting.order_number && "З/Н " + deleting.order_number + " · "}
             {deleting.name || deleting.description} · {rubles(deleting.amount)}
           </p>
           <p>Запись будет удалена, итоги пересчитаются.</p>

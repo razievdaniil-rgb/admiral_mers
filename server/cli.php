@@ -18,6 +18,12 @@ if($command==='install'){
         db()->exec('CREATE UNIQUE INDEX documents_published_slug ON documents(published_slug)');
         foreach(query("SELECT id,published FROM documents WHERE id LIKE 'news:%' AND published IS NOT NULL")->fetchAll() as $row)query('UPDATE documents SET published_slug=? WHERE id=?',[decode($row['published'])['slug'],$row['id']]);
     }
+    // Each ALTER can be resumed independently after an interrupted MySQL migration.
+    $orderColumns = array_column(query($mysql?'SHOW COLUMNS FROM accounting_orders':'PRAGMA table_info(accounting_orders)')->fetchAll(), $mysql?'Field':'name');
+    foreach (['service_km'=>'BIGINT NOT NULL DEFAULT 0', 'drivers'=>'BIGINT NOT NULL DEFAULT 0',
+              'order_number'=>'VARCHAR(32) NULL', 'payment'=>'VARCHAR(8) NULL'] as $name=>$definition) {
+        if (!in_array($name,$orderColumns,true)) db()->exec("ALTER TABLE accounting_orders ADD COLUMN $name $definition");
+    }
     $adminColumns=query($mysql?'SHOW COLUMNS FROM admins':'PRAGMA table_info(admins)')->fetchAll();
     if(!in_array('role',array_column($adminColumns,$mysql?'Field':'name'),true))db()->exec("ALTER TABLE admins ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'");
     $indexes=query($mysql?'SHOW INDEX FROM admins':"PRAGMA index_list(admins)")->fetchAll();

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { loadModule } from './load-module.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
@@ -43,6 +44,9 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     // Start from the deployed singleton schema; migration must not change its credentials.
     run(['-r', `require 'server/app.php'; db()->exec('CREATE TABLE admins (id INTEGER PRIMARY KEY, username VARCHAR(200) NOT NULL, password VARCHAR(255) NOT NULL, generation VARCHAR(64) NOT NULL)'); query('INSERT INTO admins VALUES(1,?,?,?)',['staff',password_hash('${password}',PASSWORD_DEFAULT),'legacy-generation']);`]);
     const before = run(['-r', "require 'server/app.php';echo query('SELECT password FROM admins WHERE id=1')->fetchColumn();"]);
+    run(['-r', `require 'server/app.php';
+      db()->exec('CREATE TABLE accounting_orders (id VARCHAR(32) PRIMARY KEY, date VARCHAR(10) NOT NULL, name VARCHAR(250) NOT NULL, plate VARCHAR(40) NOT NULL, amount BIGINT NOT NULL, labor BIGINT NOT NULL, parts BIGINT NOT NULL, warehouse BIGINT NOT NULL, managers BIGINT NOT NULL, revision INTEGER NOT NULL)');
+      query('INSERT INTO accounting_orders VALUES(?,?,?,?,?,?,?,?,?,?)',[str_repeat('a',32),'2024-05-01','Ремонт ЗН 88','А123АА777',100099,100,200,300,400,7]);`]);
     cli(['install']); cli(['install']);
     assert.equal(run(['-r', "require 'server/app.php';echo query('SELECT password FROM admins WHERE id=1')->fetchColumn();"]), before);
     cli(['user', 'owner', 'superadmin'], password + '\n');
@@ -73,7 +77,31 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     await staff('accounting/orders', {}, 403);
     await owner('accounting/orders', {}, 403, { 'X-CSRF-Token': '' });
     await accountant('accounting/expenses', {}, 403, { Origin: 'https://other.invalid' });
-    const input = { date: '2026-03-01', name: 'ЗН-1', plate: 'А123АА777', amount: '10 000,10', labor: '1000.01', parts: '2000.02', warehouse: '300.03', managers: '400.04', profit: 99999999 };
+    const legacyPath='accounting?to=2024-12-31';
+    const old=(await owner(legacyPath)).orders[0];
+    assert.deepEqual([old.name,old.plate,old.payment,old.order_number,old.profit,old.revision],['Ремонт ЗН 88','А123АА777',null,null,99099,7]);
+    const oldEdit={name:'Ремонт',date:old.date,plate:old.plate,revision:7,amount:'1000,99',payment:'',order_number:''};
+    const edited=await accountant('accounting/orders/'+old.id,oldEdit);
+    assert.deepEqual([edited.payment,edited.order_number,edited.profit,edited.plate],[null,null,99099,old.plate]);
+    const paymentPath='accounting?from=2027-01-01&to=2027-01-31';
+    const base={date:'2027-01-01',name:'ТО',plate:'М001КА',order_number:'0012',amount:'100,50',labor:'',service_km:'1,02',drivers:'2,03',commission:0,tax:0,profit:0};
+    const { previewOrder } = await loadModule('src/admin/accounting.tsx');
+    for(const [payment,fee,tax,profit] of [['card',251,1106,8388],['sbp',101,1106,8538],['cash',0,0,9745]]){
+      const row=await accountant('accounting/orders',{...base,payment},201);
+      const preview=previewOrder({...base, payment, parts:'',warehouse:'',managers:''});
+      assert.deepEqual(preview,{commission:row.commission,tax:row.tax,profit:row.profit});
+      assert.deepEqual([row.order_number,row.commission,row.tax,row.profit,row.labor],['0012',fee,tax,profit,0]);
+    }
+    const report=await owner(paymentPath);
+    assert.deepEqual([report.totals.commission,report.totals.tax,report.totals.service_km,report.totals.drivers,report.totals.net,report.expenses.length],[352,2212,306,609,26671,0]);
+    for(const bad of [{payment:null},{payment:'other'},{order_number:'З/Н 123'},{order_number:''},{drivers:'-1'},{service_km:'2.333'}])
+      await owner('accounting/orders',{...base,payment:'card',...bad},422);
+    const card=report.orders.find(o=>o.payment==='card');
+    const changed=await owner('accounting/orders/'+card.id,{...base,payment:'cash',drivers:'',revision:card.revision});
+    assert.equal(changed.profit,9948);
+    await owner('accounting/orders/'+card.id,{...base,payment:'',revision:changed.revision},422);
+    assert.equal((await owner(paymentPath)).totals.net,28231);
+    const input = { order_number:'1234',payment:'cash', date: '2026-03-01', name: 'ЗН-1', plate: 'А123АА777', amount: '10 000,10', labor: '1000.01', parts: '2000.02', warehouse: '300.03', managers: '400.04', profit: 99999999 };
     const first = await accountant('accounting/orders', input, 201);
     assert.equal(first.profit, 630000); // exactly 6300.00 rubles
     const last = await owner('accounting/orders', { ...input, date:'2026-03-31', name:'ЗН-2', amount:'0.10', labor:'0.20', parts:'0', warehouse:'0', managers:'0' }, 201);
@@ -84,7 +112,7 @@ test('Accounting: legacy migration, role isolation, exact CRUD totals, periods, 
     const path = 'accounting?from=2026-03-01&to=2026-03-31';
     let data = await owner(path);
     assert.equal(data.orders.length, 2); assert.equal(data.expenses.length, 1);
-    assert.deepEqual(data.totals, { amount:1000020,labor:100021,parts:200002,warehouse:30003,managers:40004,profit:629990,expenses:100099,net:529891 });
+    assert.deepEqual(data.totals, { amount:1000020,labor:100021,parts:200002,warehouse:30003,managers:40004,service_km:0,drivers:0,commission:0,tax:0,profit:629990,expenses:100099,net:529891 });
     await owner('accounting?from=2026-03-31&to=2026-03-01', undefined, 422);
     await owner('accounting?from=2026-02-30', undefined, 422);
     await owner('accounting?from[]=2026-03-01', undefined, 422);
